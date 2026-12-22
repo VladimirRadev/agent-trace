@@ -153,7 +153,7 @@ def test_seed_is_the_same_or_its_own_at_every_step(spans):
 def test_thoughts_stay_in_the_history_only_when_the_release_does_that(spans):
     def sent_back(**kw):
         call = [("add", '{"a": 6, "b": 7}')]
-        client = FakeClient(completion(None, tool_calls=call, reasoning="6+7"), completion("13"))
+        client = FakeClient(completion(None, tool_calls=call, reasoning="\n6+7\n"), completion("13"))
         make(client, **kw).run("q")
         return client.requests[1]["messages"][2].get("reasoning")
 

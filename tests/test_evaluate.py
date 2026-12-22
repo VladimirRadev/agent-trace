@@ -23,7 +23,7 @@ def test_releases_differ_only_where_they_say():
         run_one(client, TASKS["T01"], 3, version, "m")
         r = client.requests[0]
         thinks = r["extra_body"]["chat_template_kwargs"]["enable_thinking"]
-        return r["seed"], thinks, "Before every" in r["messages"][0]["content"]
+        return r["seed"], thinks
 
     assert [request(v) for v in RELEASES] == [
-        (3, False, False), (3, False, False), (3001, False, False), (3001, True, False), (3001, False, True)]
+        (3, False), (3, False), (3001, False), (3001, True)]

@@ -170,7 +170,8 @@ class Agent:
                 self._usage[0] += tin
                 self._usage[1] += tout
         # Without its thoughts the model starts every step with the facts, but not with what it made of them.
-        return msg | thoughts if self.keep_thoughts else msg
+        # Trimmed, because the chat template puts its own line breaks around them.
+        return msg | {"reasoning": reasoning.strip()} if self.keep_thoughts and (reasoning or "").strip() else msg
 
     def _execute(self, call: dict) -> str:
         name, raw = call["function"]["name"], call["function"].get("arguments") or "{}"
