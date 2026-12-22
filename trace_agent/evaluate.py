@@ -28,18 +28,19 @@ RELEASES = {
     "1.0.1": {"tell_repeats": True},  # the cheap remedy: only tell the agent that it repeats itself
     "1.1.0": {"seed_per_step": True},  # every step gets its own random numbers
     # 1.2.0 was a pilot, stopped in its first run: it doubled the blank lines around the thoughts
-    "1.3.0": {"seed_per_step": True, "keep_thoughts": True},  # it may think, and its thoughts stay in the history
+    "1.2.1": {"seed_per_step": True, "think": True},  # it may think, but the loop drops its thoughts after each step
+    "1.3.0": {"seed_per_step": True, "think": True, "keep_thoughts": True},  # its thoughts stay in the history
 }
 
 
 def run_one(client: openai.OpenAI, task: dict, seed: int, version: str, model: str = MODEL,
             temperature: float = 0.6) -> dict:
-    library, does = Library(), RELEASES.get(version, {})
+    library, does = Library(), dict(RELEASES.get(version, {}))
+    think = does.pop("think", False)
     agent = Agent(name="Concert Planner", client=client, model=model, provider="mlx-local", system=SYSTEM,
                   tools=library.tools(), max_steps=MAX_STEPS, temperature=temperature,
                   seed=seed, **does,
-                  extra_body={"max_tokens": 4000, "chat_template_kwargs": {
-                      "enable_thinking": does.get("keep_thoughts", False)}})
+                  extra_body={"max_tokens": 4000, "chat_template_kwargs": {"enable_thinking": think}})
     row = {"task": task["id"], "seed": seed, "version": version, "model": model, "problems": None}
 
     def score() -> dict:

@@ -26,4 +26,14 @@ def test_releases_differ_only_where_they_say():
         return r["seed"], thinks
 
     assert [request(v) for v in RELEASES] == [
-        (3, False), (3, False), (3001, False), (3001, True)]
+        (3, False), (3, False), (3001, False), (3001, True), (3001, True)]
+
+
+def test_only_the_last_release_sends_the_thoughts_back():
+    def kept(version):
+        call = completion(None, tool_calls=[("check_hall", '{"date": "2027-02-05"}')], reasoning="\nfree?\n")
+        client = FakeClient(call, completion("done"))
+        run_one(client, TASKS["T01"], 1, version, "m")
+        return client.requests[1]["messages"][2].get("reasoning")
+
+    assert [kept(v) for v in RELEASES] == [None, None, None, None, "free?"]
