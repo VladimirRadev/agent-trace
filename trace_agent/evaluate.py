@@ -13,6 +13,7 @@ from pathlib import Path
 
 import openai
 import sentry_sdk
+import sentry_sdk.traces
 
 from . import telemetry
 from .agent import Agent
@@ -35,6 +36,7 @@ def run_one(client: openai.OpenAI, task: dict, seed: int, version: str, model: s
         row["trace_id"] = sentry_sdk.get_current_span().trace_id
         return {"eval.correct": not row["problems"], "eval.problems": "; ".join(row["problems"])}
 
+    sentry_sdk.traces.new_trace()  # without this every run of the process lands in one trace
     start = time.time()
     try:
         r = agent.run(task["ask"], conversation_id=f"{task['id']}-s{seed}-v{version}", grade=score,
