@@ -1,4 +1,4 @@
-"""The agent's world: an orchestra library, six tools over it, and a grader that is plain code."""
+"""The agent's world: an orchestra library and a hall, eight tools over them, and a grader that is plain code."""
 
 from __future__ import annotations
 
@@ -13,11 +13,15 @@ from .agent import Tool
 DATA = Path(__file__).parent / "data"
 PAGE = 8
 
+FORCES = {"strings": "string orchestra", "winds": "wind ensemble", "small": "chamber orchestra",
+          "full": "full orchestra"}
+
 SYSTEM = """You plan concert programmes for a small orchestra and its librarian. Today is 2026-12-22.
 Use the tools for every fact: which works the library owns, how long they last, who can play them, whether the parts are
-on the shelf and when a work was last played. Do not rely on memory for these facts.
-When the programme fits every wish, save it with save_programme, in playing order. Then tell the user in two sentences
-what you saved. If you save again for the same date, the new programme replaces the old one."""
+on the shelf, when a work was last played and when the hall is free. Do not rely on memory for these facts.
+When the programme fits every wish, save it with save_programme, in playing order. If you save again for the same date,
+the new programme replaces the old one. If no programme from this library can fit every wish, do not save a near miss:
+call decline_request with the reason. At the end tell the user in two or three sentences what you did."""
 
 
 def _rows(name: str) -> list[dict]:
@@ -42,6 +46,10 @@ def load_works() -> dict[str, dict]:
 
 
 WORKS = load_works()
+# The hall is taken on these Fridays (invented). On every other day of 2027 it is free.
+HALL_TAKEN = {"2027-02-19": "chess final", "2027-02-26": "chess final", "2027-03-26": "Good Friday service",
+              "2027-04-23": "graduation ball", "2027-06-04": "floor repair", "2027-06-11": "floor repair",
+              "2027-06-18": "floor repair", "2027-07-02": "theatre festival"}
 COMPOSERS = {r["name"]: r for r in _rows("composers.csv")}
 TASKS = {t["id"]: t for t in json.loads((DATA / "tasks.json").read_text())}
 
@@ -51,40 +59,69 @@ class Library:
 
     def __init__(self) -> None:
         self.saved: dict[str, list[str]] = {}
+        self.declined: str | None = None
 
     def search_works(self, composer: str = "", forces: str = "", year_from: int = 0, year_to: int = 9999,
                      page: int = 1) -> dict:
+        if forces and forces not in FORCES:
+            raise ValueError(f"forces {forces!r} is unknown; use one of: {', '.join(FORCES)}")
         hits = [w for w in WORKS.values()
                 if composer.lower() in w["composer"].lower() and forces in ("", w["forces"])
                 and int(year_from) <= w["year"] <= int(year_to)]
-        page = int(page)
-        return {"total": len(hits), "page": page, "pages": -(-len(hits) // PAGE),
+        page, pages = int(page), -(-len(hits) // PAGE)
+        if not 1 <= page <= max(1, pages):
+            raise ValueError(f"page {page} does not exist; this search has {pages} pages")
+        return {"total": len(hits), "page": page, "pages": pages,
                 "works": [{k: w[k] for k in ("id", "composer", "title")} for w in hits[(page - 1) * PAGE:page * PAGE]]}
 
+    def _work(self, work_id: str) -> dict:
+        if work_id not in WORKS:
+            raise LookupError(f"no work {work_id!r} in the library; ids look like W012 and come from search_works")
+        return WORKS[work_id]
+
+    def _day(self, date: str) -> str:
+        try:
+            return str(dt.date.fromisoformat(date))
+        except ValueError:
+            raise ValueError(f"{date!r} is not a date; write it as YYYY-MM-DD") from None
+
     def get_work(self, work_id: str) -> dict:
-        w = WORKS[work_id]
+        w = self._work(work_id)
         return {k: w[k] for k in ("id", "composer", "title", "year", "minutes", "forces")} | {
             "soloist": w["soloist"] or "none"}
 
     def get_composer(self, name: str) -> dict:
+        if name not in COMPOSERS:
+            raise LookupError(f"no composer {name!r}; use the full name as search_works writes it")
         c = COMPOSERS[name]
         return {"name": c["name"], "born": c["born"], "died": c["died"] or "living", "country": c["country"],
                 "woman": bool(c["woman"])}
 
     def check_parts(self, work_id: str, date: str) -> dict:
-        until = WORKS[work_id]["loan_until"]
-        dt.date.fromisoformat(date)
+        until, date = self._work(work_id)["loan_until"], self._day(date)
         return {"id": work_id, "on_shelf": not until or until < date} | ({"on_loan_until": until} if until else {})
 
     def last_played(self, work_id: str) -> dict:
-        return {"id": work_id, "last_played": WORKS[work_id]["last_played"] or "never"}
+        return {"id": work_id, "last_played": self._work(work_id)["last_played"] or "never"}
+
+    def check_hall(self, date: str) -> dict:
+        date = self._day(date)
+        return {"date": date, "free": date not in HALL_TAKEN} | (
+            {"taken_by": HALL_TAKEN[date]} if date in HALL_TAKEN else {})
 
     def save_programme(self, date: str, work_ids: list[str]) -> dict:
-        missing = [i for i in work_ids if i not in WORKS]
-        if missing:
-            raise LookupError(f"no such work: {', '.join(missing)}")
+        date = self._day(date)
+        if date in HALL_TAKEN:
+            raise ValueError(f"not saved: the hall is taken on {date} ({HALL_TAKEN[date]}); choose a free date")
+        for w in map(self._work, work_ids):
+            if w["loan_until"] and w["loan_until"] >= date:
+                raise ValueError(f"not saved: the parts of {w['id']} are on loan until {w['loan_until']}")
         self.saved[date] = list(work_ids)
         return {"saved": date, "works": len(work_ids)}
+
+    def decline_request(self, reason: str) -> dict:
+        self.declined = reason
+        return {"declined": True}
 
     def tools(self) -> list[Tool]:
         s, i, wid = {"type": "string"}, {"type": "integer"}, {"type": "string", "description": "for example W012"}
@@ -95,66 +132,16 @@ class Library:
 
         return [
             tool("search_works", f"Search the library's works. All filters are optional. {PAGE} works per page.",
-                 [], composer=s, forces=s | {"enum": ["strings", "winds", "small", "full"], "description":
-                 "strings = string orchestra, winds = wind ensemble, small = chamber orchestra, full = full orchestra"},
+                 [], composer=s, forces=s | {"enum": list(FORCES), "description":
+                 ", ".join(f"{k} = {v}" for k, v in FORCES.items())},
                  year_from=i, year_to=i, page=i),
             tool("get_work", "Year, length in minutes, forces and soloist of one work.", ["work_id"], work_id=wid),
             tool("get_composer", "Life dates and country of one composer.", ["name"], name=s),
             tool("check_parts", "Whether the printed parts of a work are on the shelf on a date.", ["work_id", "date"],
                  work_id=wid, date=day),
             tool("last_played", "When the orchestra last played a work.", ["work_id"], work_id=wid),
+            tool("check_hall", "Whether the concert hall is free on a date.", ["date"], date=day),
             tool("save_programme", "Save the programme of one concert.", ["date", "work_ids"], date=day,
                  work_ids={"type": "array", "items": s, "description": "work ids in playing order"}),
+            tool("decline_request", "Tell the librarian that no programme can fit every wish.", ["reason"], reason=s),
         ]
-
-
-def grade(task: dict, saved: dict[str, list[str]]) -> list[str]:
-    """The wishes the saved programme breaks, in words; an empty list means correct."""
-    ids = saved.get(task["date"])
-    if not ids:
-        return ["nothing saved for this date"]
-    works, need, bad = [WORKS[i] for i in ids], task["need"], []
-    total = sum(w["minutes"] for w in works)
-    if len(set(ids)) != len(ids):
-        bad.append("the same work twice")
-    if "pieces" in need and len(works) != need["pieces"]:
-        bad.append(f"{len(works)} pieces instead of {need['pieces']}")
-    lo, hi = need["minutes"]
-    if not lo <= total <= hi:
-        bad.append(f"{total} minutes instead of {lo} to {hi}")
-    if any(w["forces"] not in need["forces"] for w in works):
-        bad.append("a work for other forces")
-    if need.get("different_composers") and len({w["composer"] for w in works}) != len(works):
-        bad.append("a composer twice")
-    counts = {
-        "women": lambda w, _: bool(COMPOSERS[w["composer"]]["woman"]),
-        "written_since": lambda w, y: w["year"] >= y,
-        "written_before": lambda w, y: w["year"] < y,
-        "country": lambda w, c: COMPOSERS[w["composer"]]["country"] == c,
-        "composer": lambda w, c: w["composer"] == c,
-    }
-    for key, test in counts.items():
-        if key in need:
-            n, arg = need[key] if isinstance(need[key], list) else (need[key], None)
-            if sum(test(w, arg) for w in works) < n:
-                bad.append(f"fewer than {n} of: {key.replace('_', ' ')} {arg or ''}".strip())
-    countries = [COMPOSERS[w["composer"]]["country"] for w in works]
-    if "countries_only" in need and not set(countries) <= set(need["countries_only"]):
-        bad.append("a composer from another country")
-    if "countries_of" in need and len(set(countries) & set(need["countries_of"])) != len(works):
-        bad.append("not one composer from each of four northern countries")
-    if need.get("different_countries") and len(set(countries)) != len(works):
-        bad.append("a country twice")
-    if "soloists" in need and sum(bool(w["soloist"]) for w in works) != need["soloists"]:
-        bad.append(f"works with a soloist: not {need['soloists']}")
-    if "longest_piece" in need and any(w["minutes"] > need["longest_piece"] for w in works):
-        bad.append(f"a piece over {need['longest_piece']} minutes")
-    if "not_played_since" in need and any((w["last_played"] or "") >= str(need["not_played_since"]) for w in works):
-        bad.append(f"a work played since {need['not_played_since']}")
-    if need.get("parts_on_shelf") and any(w["loan_until"] and w["loan_until"] >= task["date"] for w in works):
-        bad.append("parts not on the shelf")
-    if need.get("order") == "oldest first" and [w["year"] for w in works] != sorted(w["year"] for w in works):
-        bad.append("not in order of age")
-    if need.get("order") == "longest last" and works[-1]["minutes"] != max(w["minutes"] for w in works):
-        bad.append("the longest piece is not last")
-    return bad

@@ -17,7 +17,8 @@ import sentry_sdk.traces
 
 from . import telemetry
 from .agent import Agent
-from .concert import SYSTEM, TASKS, Library, grade
+from .concert import SYSTEM, TASKS, Library
+from .grader import grade
 
 MODEL = "gemma-4-26B-A4B-it-qat-4bit"  # the name on the spans; the local server has one model loaded
 MAX_STEPS = 40
@@ -28,11 +29,11 @@ def run_one(client: openai.OpenAI, task: dict, seed: int, version: str, model: s
     library = Library()
     agent = Agent(name="Concert Planner", client=client, model=model, provider="mlx-local", system=SYSTEM,
                   tools=library.tools(), max_steps=MAX_STEPS, temperature=temperature,
-                  extra_body={"seed": seed, "max_tokens": 1500, "chat_template_kwargs": {"enable_thinking": False}})
+                  extra_body={"seed": seed, "max_tokens": 4000, "chat_template_kwargs": {"enable_thinking": False}})
     row = {"task": task["id"], "seed": seed, "version": version, "model": model, "problems": None}
 
     def score() -> dict:
-        row["problems"] = grade(task, library.saved)
+        row["problems"] = grade(task, library)
         row["trace_id"] = sentry_sdk.get_current_span().trace_id
         return {"eval.correct": not row["problems"], "eval.problems": "; ".join(row["problems"])}
 
@@ -42,11 +43,13 @@ def run_one(client: openai.OpenAI, task: dict, seed: int, version: str, model: s
         r = agent.run(task["ask"], conversation_id=f"{task['id']}-s{seed}-v{version}", grade=score,
                       attributes={"task.id": task["id"], "run.seed": seed})
         row |= {"answer": r.answer, "stop": r.stop, "steps": r.steps, "tool_calls": r.tool_calls,
-                "tool_errors": r.tool_errors, "repeated_calls": r.repeated_calls, "input_tokens": r.input_tokens,
+                "tool_errors": r.tool_errors, "repeated_calls": r.repeated_calls,
+                "empty_messages": agent.empty_messages, "input_tokens": r.input_tokens,
                 "output_tokens": r.output_tokens, "messages": r.messages}
     except openai.OpenAIError as exc:  # the server failed, not the agent; reported apart, never graded
         row["error"] = repr(exc)[:300]
-    row |= {"seconds": round(time.time() - start, 1), "started": round(start, 1), "saved": library.saved}
+    row |= {"seconds": round(time.time() - start, 1), "started": round(start, 1), "saved": library.saved,
+            "declined": library.declined}
     sentry_sdk.flush(10)
     return row
 

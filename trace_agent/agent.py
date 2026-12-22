@@ -38,6 +38,9 @@ class RunResult:
     messages: list[dict] = field(repr=False)
 
 
+EMPTY = "Your last message was empty. Go on with a tool call, or give your final answer."
+
+
 def call_key(name: str, raw_arguments: str) -> str:
     """Same tool, same arguments, whatever the key order or spacing."""
     try:
@@ -57,6 +60,7 @@ class Agent:
         self._usage = [0, 0]
         self._tool_stats = [0, 0]
         self._seen: set[str] = set()
+        self.empty_messages = 0
 
     def _base(self, op: str) -> dict:
         return {"sentry.op": f"gen_ai.{op}", "gen_ai.operation.name": op,
@@ -66,6 +70,7 @@ class Agent:
             grade: Callable[[], dict] | None = None) -> RunResult:
         """`grade` runs inside the agent span after the last step; what it returns becomes span attributes."""
         self._usage, self._tool_stats, self._seen = [0, 0], [0, 0], set()
+        self.empty_messages = 0
         messages: list[dict] = [{"role": "system", "content": self.system}, {"role": "user", "content": task}]
         with sentry_sdk.isolation_scope():
             if conversation_id:
@@ -83,14 +88,19 @@ class Agent:
                     msg = self._chat(messages)
                     messages.append(msg)
                     if not msg.get("tool_calls"):
-                        answer, stop = msg.get("content"), "answer"
-                        break
+                        if (msg.get("content") or "").strip():
+                            answer, stop = msg["content"], "answer"
+                            break
+                        self.empty_messages += 1
+                        messages.append({"role": "user", "content": EMPTY})
+                        continue
                     for call in msg["tool_calls"]:
                         messages.append({"role": "tool", "tool_call_id": call["id"], "content": self._execute(call)})
                 if stop == "max_steps":
                     span.status = "error"
                     span.set_attribute("error.type", "max_steps")
                 span.set_attribute("agent.steps", step)
+                span.set_attribute("agent.empty_messages", self.empty_messages)
                 span.set_attribute("agent.tool_calls", self._tool_stats[0])
                 span.set_attribute("agent.repeated_calls", self._repeated())
                 for key, value in (grade() if grade else {}).items():

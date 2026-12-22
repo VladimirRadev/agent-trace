@@ -113,3 +113,15 @@ def test_only_agent_spans_are_sent(spans):
     make(FakeClient(completion(tool_calls=[("sh", "{}")]), completion("x"))).run("x", grade=lambda: subprocess.run(
         ["true"], check=True) and {})
     assert {s["attrs"]["sentry.op"].split(".")[0] for s in spans()} == {"gen_ai"}
+
+
+def test_an_empty_message_is_not_an_answer(spans):
+    client = FakeClient(completion(None, finish="length"), completion("5"))
+    r = make(client).run("2+3?")
+    assert (r.answer, r.stop, r.steps) == ("5", "answer", 2)
+    assert "empty" in client.requests[1]["messages"][3]["content"]
+    [agent] = by_op(spans(), "gen_ai.invoke_agent")
+    assert agent["attrs"]["agent.empty_messages"] == 1
+
+    r = make(FakeClient(completion(""), completion(" ")), max_steps=2).run("x")
+    assert (r.answer, r.stop) == (None, "max_steps")
