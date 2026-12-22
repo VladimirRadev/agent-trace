@@ -1,6 +1,6 @@
 import json
 
-from trace_agent.probe import key, stuck_at, with_note
+from trace_agent.probe import key, stuck_at
 
 
 def history(*works):
@@ -20,8 +20,3 @@ def test_the_cut_is_right_after_the_first_repeat():
     assert calls == ["a", "b", "b", "a", "c", "c"] and messages[cut - 1]["role"] == "tool"
     assert key(messages[cut - 2]) == key(messages[cut])  # the run itself repeated it once more
     assert stuck_at(history(*"abcabcabcabcbb")) is None
-
-
-def test_the_note_names_the_call_before():
-    noted = with_note(history("a", "b", "b"))
-    assert "tool call number 2" in json.loads(noted[-1]["content"])["note"]

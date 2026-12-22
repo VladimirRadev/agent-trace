@@ -3,8 +3,8 @@
     python -m trace_agent.probe --base-url http://127.0.0.1:18480/v1 --runs runs/v1.jsonl --out runs/probe.jsonl
 
 Everything stays as it was in the run (messages, tools, temperature); only the seed changes. For every stuck run the
-file gets how many of the next answers repeat the call once more: with the seed of the run, with 20 other seeds, at
-temperature 0, and with 20 other seeds after the note of release 1.0.1.
+file gets how many of the next answers repeat the call once more: with the seed of the run, with other seeds, and at
+temperature 0. One question takes about 8 s, because the server cannot rewind the cache of this model.
 """
 
 from __future__ import annotations
@@ -16,12 +16,12 @@ from pathlib import Path
 
 import openai
 
-from .agent import REPEAT, call_key
+from .agent import call_key
 from .concert import Library
 from .evaluate import MODEL
 
 IN_A_ROW = 5
-SEEDS = range(1001, 1021)
+SEEDS = range(1001, 1011)
 
 
 def key(message: dict) -> str | None:
@@ -42,17 +42,12 @@ def stuck_at(messages: list[dict]) -> int | None:
     return None
 
 
-def with_note(messages: list[dict]) -> list[dict]:
-    last, first = messages[-1], sum(m["role"] == "tool" for m in messages) - 1
-    note = {"note": REPEAT.format(first), "answer": json.loads(last["content"])}
-    return [*messages[:-1], last | {"content": json.dumps(note)}]
-
-
 def main() -> None:
     p = argparse.ArgumentParser()
     p.add_argument("--base-url", required=True)
     p.add_argument("--runs", type=Path, required=True)
     p.add_argument("--out", type=Path, required=True)
+    p.add_argument("--tasks", nargs="*", help="only these tasks")
     a = p.parse_args()
     client = openai.OpenAI(api_key="none", base_url=a.base_url, max_retries=0, timeout=120)
     tools = [t.schema() for t in Library().tools()]
@@ -66,15 +61,13 @@ def main() -> None:
     done = {json.loads(line)["trace_id"] for line in a.out.open()} if a.out.exists() else set()
     for run in map(json.loads, a.runs.open()):
         cut = stuck_at(run.get("messages") or [])
-        if cut is None or run["trace_id"] in done:
+        if cut is None or run["trace_id"] in done or (a.tasks and run["task"] not in a.tasks):
             continue
         before, call = run["messages"][:cut], key(run["messages"][cut - 2])
         row = {"task": run["task"], "seed": run["seed"], "trace_id": run["trace_id"], "call": call,
                "same_seed": sum(again(before, call, run["seed"]) for _ in range(3)), "of_same": 3,
                "other_seeds": sum(again(before, call, s) for s in SEEDS), "of_other": len(SEEDS),
-               "temperature_0": again(before, call, 1, 0.0),
-               "with_note_same_seed": again(with_note(before), call, run["seed"]),
-               "with_note": sum(again(with_note(before), call, s) for s in SEEDS)}
+               "temperature_0": again(before, call, 1, 0.0)}
         with a.out.open("a") as f:
             f.write(json.dumps(row) + "\n")
         print(row, flush=True)
