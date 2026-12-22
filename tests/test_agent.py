@@ -148,3 +148,13 @@ def test_seed_is_the_same_or_its_own_at_every_step(spans):
 
     assert (seeds(), seeds(seed_per_step=True)) == ([2, 2], [2001, 2002])
     assert [s["attrs"]["gen_ai.request.seed"] for s in by_op(spans(), "gen_ai.chat")] == [2, 2, 2001, 2002]
+
+
+def test_thoughts_stay_in_the_history_only_when_the_release_does_that(spans):
+    def sent_back(**kw):
+        call = [("add", '{"a": 6, "b": 7}')]
+        client = FakeClient(completion(None, tool_calls=call, reasoning="6+7"), completion("13"))
+        make(client, **kw).run("q")
+        return client.requests[1]["messages"][2].get("reasoning")
+
+    assert (sent_back(), sent_back(keep_thoughts=True)) == (None, "6+7")

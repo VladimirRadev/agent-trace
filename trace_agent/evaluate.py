@@ -26,17 +26,25 @@ MAX_STEPS = 40
 RELEASES = {
     "1.0.0": {},  # one seed for all steps of a run
     "1.0.1": {"tell_repeats": True},  # the cheap remedy: only tell the agent that it repeats itself
-    "1.1.0": {"seed_per_step": True},  # the cause: every step gets its own random numbers
+    "1.1.0": {"seed_per_step": True},  # every step gets its own random numbers
+    "1.2.0": {"seed_per_step": True, "keep_thoughts": True},  # it may think, and its thoughts stay in the history
+    "1.2.1": {"seed_per_step": True, "write_first": True},  # no thinking, but one written sentence before each call
 }
+WRITE_FIRST = """
+
+Before every tool call write one or two short sentences: what you have found so far with the numbers that matter, and
+what is still missing."""
 
 
 def run_one(client: openai.OpenAI, task: dict, seed: int, version: str, model: str = MODEL,
             temperature: float = 0.6) -> dict:
-    library = Library()
-    agent = Agent(name="Concert Planner", client=client, model=model, provider="mlx-local", system=SYSTEM,
+    library, does = Library(), dict(RELEASES.get(version, {}))
+    system = SYSTEM + WRITE_FIRST if does.pop("write_first", False) else SYSTEM
+    agent = Agent(name="Concert Planner", client=client, model=model, provider="mlx-local", system=system,
                   tools=library.tools(), max_steps=MAX_STEPS, temperature=temperature,
-                  seed=seed, **RELEASES.get(version, {}),
-                  extra_body={"max_tokens": 4000, "chat_template_kwargs": {"enable_thinking": False}})
+                  seed=seed, **does,
+                  extra_body={"max_tokens": 4000, "chat_template_kwargs": {
+                      "enable_thinking": does.get("keep_thoughts", False)}})
     row = {"task": task["id"], "seed": seed, "version": version, "model": model, "problems": None}
 
     def score() -> dict:

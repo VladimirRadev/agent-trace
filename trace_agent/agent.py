@@ -55,11 +55,13 @@ def call_key(name: str, raw_arguments: str) -> str:
 class Agent:
     def __init__(self, *, name: str, client: Any, model: str, provider: str, system: str,
                  tools: list[Tool], max_steps: int = 8, temperature: float = 0.0, extra_body: dict | None = None,
-                 seed: int | None = None, seed_per_step: bool = False, tell_repeats: bool = False):
+                 seed: int | None = None, seed_per_step: bool = False, tell_repeats: bool = False,
+                 keep_thoughts: bool = False):
         self.name, self.client, self.model, self.provider = name, client, model, provider
         self.system, self.max_steps, self.temperature = system, max_steps, temperature
         self.extra_body, self.tell_repeats = extra_body, tell_repeats
         self.seed, self.seed_per_step = seed, seed_per_step
+        self.keep_thoughts = keep_thoughts
         self.tools = {t.name: t for t in tools}
         self._tool_defs = json.dumps([{"name": t.name, "description": t.description} for t in tools])
         self._usage = [0, 0]
@@ -153,7 +155,8 @@ class Agent:
                                      for c in choice.message.tool_calls]
             extra = choice.message.model_extra or {}
             reasoning = extra.get("reasoning") or extra.get("reasoning_content")
-            _, out = to_parts([msg | ({"reasoning": reasoning} if reasoning else {})])
+            thoughts = {"reasoning": reasoning} if reasoning else {}
+            _, out = to_parts([msg | thoughts])
             span.set_attribute("gen_ai.response.model", resp.model or self.model)
             if resp.id:
                 span.set_attribute("gen_ai.response.id", resp.id)
@@ -166,7 +169,8 @@ class Agent:
                 span.set_attribute("gen_ai.usage.total_tokens", tin + tout)
                 self._usage[0] += tin
                 self._usage[1] += tout
-        return msg
+        # Without its thoughts the model starts every step with the facts, but not with what it made of them.
+        return msg | thoughts if self.keep_thoughts else msg
 
     def _execute(self, call: dict) -> str:
         name, raw = call["function"]["name"], call["function"].get("arguments") or "{}"
