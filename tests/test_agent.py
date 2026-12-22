@@ -1,4 +1,5 @@
 import json
+import subprocess
 
 import pytest
 from conftest import FakeClient, completion
@@ -106,3 +107,9 @@ def test_repeats_and_the_grade_land_on_the_agent_span(spans):
     [agent] = by_op(spans(), "gen_ai.invoke_agent")
     a = agent["attrs"]
     assert (a["agent.repeated_calls"], a["agent.tool_calls"], a["eval.correct"], a["task.id"]) == (1, 3, False, "T01")
+
+
+def test_only_agent_spans_are_sent(spans):
+    make(FakeClient(completion(tool_calls=[("sh", "{}")]), completion("x"))).run("x", grade=lambda: subprocess.run(
+        ["true"], check=True) and {})
+    assert {s["attrs"]["sentry.op"].split(".")[0] for s in spans()} == {"gen_ai"}

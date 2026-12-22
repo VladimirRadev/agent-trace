@@ -9,7 +9,9 @@ import json
 from typing import Any
 
 import sentry_sdk
+from sentry_sdk.integrations.httpx2 import Httpx2Integration
 from sentry_sdk.integrations.openai import OpenAIIntegration
+from sentry_sdk.integrations.stdlib import StdlibIntegration
 
 
 def init(dsn: str | None, *, release: str | None = None, environment: str = "dev", transport: Any = None) -> None:
@@ -22,7 +24,8 @@ def init(dsn: str | None, *, release: str | None = None, environment: str = "dev
         data_collection={"gen_ai": {"inputs": True, "outputs": True}},
         # The auto integration labels every endpoint "openai" and leaves out the agent name,
         # so chat spans are written by hand in agent.py for OpenRouter and local servers.
-        disabled_integrations=[OpenAIIntegration()],
+        # The stdlib one records helper processes of the openai package, with local paths; the httpx2 one doubles every chat span.
+        disabled_integrations=[OpenAIIntegration(), StdlibIntegration(), Httpx2Integration()],
         transport=transport,
     )
 
