@@ -982,5 +982,573 @@ window.TRACES = [
 "output_tokens": 94
 }
 ]
+},
+{
+"trace_id": "cfef56943eee4be089c750f760687302",
+"release": "concert-agent@1.3.0",
+"task": "T16",
+"seed": 1,
+"correct": true,
+"problems": "",
+"spans": [
+{
+"op": "invoke_agent",
+"start": 1797973480.571736,
+"end": 1797973591.40967,
+"status": "ok"
+},
+{
+"op": "chat",
+"start": 1797973480.571884,
+"end": 1797973486.165705,
+"status": "ok",
+"input_tokens": 787,
+"output_tokens": 319
+},
+{
+"op": "execute_tool",
+"start": 1797973486.165849,
+"end": 1797973486.165889,
+"status": "ok",
+"tool": "check_hall",
+"args": "{\"date\": \"2027-07-16\"}"
+},
+{
+"op": "chat",
+"start": 1797973486.165955,
+"end": 1797973488.00137,
+"status": "ok",
+"input_tokens": 1139,
+"output_tokens": 35
+},
+{
+"op": "execute_tool",
+"start": 1797973488.001483,
+"end": 1797973488.00159,
+"status": "ok",
+"tool": "search_works",
+"args": "{\"forces\": \"strings\"}"
+},
+{
+"op": "chat",
+"start": 1797973488.001673,
+"end": 1797973490.333725,
+"status": "ok",
+"input_tokens": 1473,
+"output_tokens": 137
+},
+{
+"op": "execute_tool",
+"start": 1797973490.333905,
+"end": 1797973490.333963,
+"status": "ok",
+"tool": "get_work",
+"args": "{\"work_id\": \"W001\"}"
+},
+{
+"op": "chat",
+"start": 1797973490.334106,
+"end": 1797973491.07238,
+"status": "ok",
+"input_tokens": 1683,
+"output_tokens": 38
+},
+{
+"op": "execute_tool",
+"start": 1797973491.072509,
+"end": 1797973491.072544,
+"status": "ok",
+"tool": "get_work",
+"args": "{\"work_id\": \"W002\"}"
+},
+{
+"op": "chat",
+"start": 1797973491.072652,
+"end": 1797973491.776458,
+"status": "ok",
+"input_tokens": 1794,
+"output_tokens": 38
+},
+{
+"op": "execute_tool",
+"start": 1797973491.77659,
+"end": 1797973491.776623,
+"status": "ok",
+"tool": "get_work",
+"args": "{\"work_id\": \"W003\"}"
+},
+{
+"op": "chat",
+"start": 1797973491.77674,
+"end": 1797973492.456101,
+"status": "ok",
+"input_tokens": 1903,
+"output_tokens": 37
+},
+{
+"op": "execute_tool",
+"start": 1797973492.456242,
+"end": 1797973492.456276,
+"status": "ok",
+"tool": "get_work",
+"args": "{\"work_id\": \"W006\"}"
+},
+{
+"op": "chat",
+"start": 1797973492.456401,
+"end": 1797973493.170702,
+"status": "ok",
+"input_tokens": 2015,
+"output_tokens": 39
+},
+{
+"op": "execute_tool",
+"start": 1797973493.170834,
+"end": 1797973493.170868,
+"status": "ok",
+"tool": "get_work",
+"args": "{\"work_id\": \"W011\"}"
+},
+{
+"op": "chat",
+"start": 1797973493.171006,
+"end": 1797973493.882485,
+"status": "ok",
+"input_tokens": 2129,
+"output_tokens": 39
+},
+{
+"op": "execute_tool",
+"start": 1797973493.882622,
+"end": 1797973493.882655,
+"status": "ok",
+"tool": "get_work",
+"args": "{\"work_id\": \"W015\"}"
+},
+{
+"op": "chat",
+"start": 1797973493.882793,
+"end": 1797973494.596737,
+"status": "ok",
+"input_tokens": 2244,
+"output_tokens": 38
+},
+{
+"op": "execute_tool",
+"start": 1797973494.596869,
+"end": 1797973494.596903,
+"status": "ok",
+"tool": "get_work",
+"args": "{\"work_id\": \"W017\"}"
+},
+{
+"op": "chat",
+"start": 1797973494.597052,
+"end": 1797973495.290679,
+"status": "ok",
+"input_tokens": 2353,
+"output_tokens": 37
+},
+{
+"op": "execute_tool",
+"start": 1797973495.290826,
+"end": 1797973495.290861,
+"status": "ok",
+"tool": "get_work",
+"args": "{\"work_id\": \"W018\"}"
+},
+{
+"op": "chat",
+"start": 1797973495.291007,
+"end": 1797973507.739676,
+"status": "ok",
+"input_tokens": 2463,
+"output_tokens": 760
+},
+{
+"op": "execute_tool",
+"start": 1797973507.740425,
+"end": 1797973507.740787,
+"status": "ok",
+"tool": "search_works",
+"args": "{\"forces\": \"strings\", \"page\": 2}"
+},
+{
+"op": "chat",
+"start": 1797973507.74119,
+"end": 1797973510.113112,
+"status": "ok",
+"input_tokens": 3507,
+"output_tokens": 100
+},
+{
+"op": "execute_tool",
+"start": 1797973510.113657,
+"end": 1797973510.113751,
+"status": "ok",
+"tool": "get_work",
+"args": "{\"work_id\": \"W019\"}"
+},
+{
+"op": "chat",
+"start": 1797973510.114234,
+"end": 1797973511.005978,
+"status": "ok",
+"input_tokens": 3680,
+"output_tokens": 37
+},
+{
+"op": "execute_tool",
+"start": 1797973511.00613,
+"end": 1797973511.006171,
+"status": "ok",
+"tool": "get_work",
+"args": "{\"work_id\": \"W020\"}"
+},
+{
+"op": "chat",
+"start": 1797973511.006408,
+"end": 1797973511.772032,
+"status": "ok",
+"input_tokens": 3791,
+"output_tokens": 36
+},
+{
+"op": "execute_tool",
+"start": 1797973511.77217,
+"end": 1797973511.772203,
+"status": "ok",
+"tool": "get_work",
+"args": "{\"work_id\": \"W023\"}"
+},
+{
+"op": "chat",
+"start": 1797973511.772389,
+"end": 1797973512.618602,
+"status": "ok",
+"input_tokens": 3898,
+"output_tokens": 37
+},
+{
+"op": "execute_tool",
+"start": 1797973512.618744,
+"end": 1797973512.618779,
+"status": "ok",
+"tool": "get_work",
+"args": "{\"work_id\": \"W024\"}"
+},
+{
+"op": "chat",
+"start": 1797973512.618971,
+"end": 1797973513.453461,
+"status": "ok",
+"input_tokens": 4001,
+"output_tokens": 35
+},
+{
+"op": "execute_tool",
+"start": 1797973513.453628,
+"end": 1797973513.453664,
+"status": "ok",
+"tool": "get_work",
+"args": "{\"work_id\": \"W028\"}"
+},
+{
+"op": "chat",
+"start": 1797973513.453925,
+"end": 1797973514.246688,
+"status": "ok",
+"input_tokens": 4107,
+"output_tokens": 37
+},
+{
+"op": "execute_tool",
+"start": 1797973514.246894,
+"end": 1797973514.246938,
+"status": "ok",
+"tool": "get_work",
+"args": "{\"work_id\": \"W031\"}"
+},
+{
+"op": "chat",
+"start": 1797973514.247182,
+"end": 1797973514.971262,
+"status": "ok",
+"input_tokens": 4217,
+"output_tokens": 37
+},
+{
+"op": "execute_tool",
+"start": 1797973514.971408,
+"end": 1797973514.971442,
+"status": "ok",
+"tool": "get_work",
+"args": "{\"work_id\": \"W033\"}"
+},
+{
+"op": "chat",
+"start": 1797973514.971651,
+"end": 1797973515.678307,
+"status": "ok",
+"input_tokens": 4329,
+"output_tokens": 37
+},
+{
+"op": "execute_tool",
+"start": 1797973515.678445,
+"end": 1797973515.678479,
+"status": "ok",
+"tool": "get_work",
+"args": "{\"work_id\": \"W034\"}"
+},
+{
+"op": "chat",
+"start": 1797973515.6787,
+"end": 1797973527.051635,
+"status": "ok",
+"input_tokens": 4436,
+"output_tokens": 667
+},
+{
+"op": "execute_tool",
+"start": 1797973527.052015,
+"end": 1797973527.052158,
+"status": "ok",
+"tool": "check_parts",
+"args": "{\"date\": \"2027-07-16\", \"work_id\": \"W019\"}"
+},
+{
+"op": "chat",
+"start": 1797973527.052503,
+"end": 1797973528.205052,
+"status": "ok",
+"input_tokens": 5131,
+"output_tokens": 57
+},
+{
+"op": "execute_tool",
+"start": 1797973528.205213,
+"end": 1797973528.205254,
+"status": "ok",
+"tool": "check_parts",
+"args": "{\"date\": \"2027-07-16\", \"work_id\": \"W023\"}"
+},
+{
+"op": "chat",
+"start": 1797973528.205485,
+"end": 1797973529.326953,
+"status": "ok",
+"input_tokens": 5216,
+"output_tokens": 57
+},
+{
+"op": "execute_tool",
+"start": 1797973529.327104,
+"end": 1797973529.32715,
+"status": "ok",
+"tool": "check_parts",
+"args": "{\"date\": \"2027-07-16\", \"work_id\": \"W033\"}"
+},
+{
+"op": "chat",
+"start": 1797973529.327389,
+"end": 1797973530.634899,
+"status": "ok",
+"input_tokens": 5301,
+"output_tokens": 57
+},
+{
+"op": "execute_tool",
+"start": 1797973530.635052,
+"end": 1797973530.635092,
+"status": "ok",
+"tool": "check_parts",
+"args": "{\"date\": \"2027-07-16\", \"work_id\": \"W034\"}"
+},
+{
+"op": "chat",
+"start": 1797973530.635346,
+"end": 1797973560.731282,
+"status": "ok",
+"input_tokens": 5386,
+"output_tokens": 1953
+},
+{
+"op": "execute_tool",
+"start": 1797973560.731543,
+"end": 1797973560.731581,
+"status": "ok",
+"tool": "check_parts",
+"args": "{\"date\": \"2027-07-16\", \"work_id\": \"W006\"}"
+},
+{
+"op": "chat",
+"start": 1797973560.731823,
+"end": 1797973561.654746,
+"status": "ok",
+"input_tokens": 7367,
+"output_tokens": 57
+},
+{
+"op": "execute_tool",
+"start": 1797973561.654882,
+"end": 1797973561.654913,
+"status": "ok",
+"tool": "check_parts",
+"args": "{\"date\": \"2027-07-16\", \"work_id\": \"W024\"}"
+},
+{
+"op": "chat",
+"start": 1797973561.655144,
+"end": 1797973562.582275,
+"status": "ok",
+"input_tokens": 7452,
+"output_tokens": 57
+},
+{
+"op": "execute_tool",
+"start": 1797973562.582416,
+"end": 1797973562.582449,
+"status": "ok",
+"tool": "check_parts",
+"args": "{\"date\": \"2027-07-16\", \"work_id\": \"W002\"}"
+},
+{
+"op": "chat",
+"start": 1797973562.582687,
+"end": 1797973568.692812,
+"status": "ok",
+"input_tokens": 7556,
+"output_tokens": 406
+},
+{
+"op": "execute_tool",
+"start": 1797973568.692966,
+"end": 1797973568.692998,
+"status": "ok",
+"tool": "check_parts",
+"args": "{\"date\": \"2027-07-16\", \"work_id\": \"W028\"}"
+},
+{
+"op": "chat",
+"start": 1797973568.693214,
+"end": 1797973569.649699,
+"status": "ok",
+"input_tokens": 7990,
+"output_tokens": 57
+},
+{
+"op": "execute_tool",
+"start": 1797973569.649867,
+"end": 1797973569.649906,
+"status": "ok",
+"tool": "check_parts",
+"args": "{\"date\": \"2027-07-16\", \"work_id\": \"W001\"}"
+},
+{
+"op": "chat",
+"start": 1797973569.650193,
+"end": 1797973577.171741,
+"status": "ok",
+"input_tokens": 8075,
+"output_tokens": 405
+},
+{
+"op": "execute_tool",
+"start": 1797973577.1726,
+"end": 1797973577.172874,
+"status": "ok",
+"tool": "check_parts",
+"args": "{\"date\": \"2027-07-16\", \"work_id\": \"W034\"}"
+},
+{
+"op": "chat",
+"start": 1797973577.173462,
+"end": 1797973581.601975,
+"status": "ok",
+"input_tokens": 8508,
+"output_tokens": 205
+},
+{
+"op": "execute_tool",
+"start": 1797973581.602994,
+"end": 1797973581.603307,
+"status": "ok",
+"tool": "last_played",
+"args": "{\"work_id\": \"W019\"}"
+},
+{
+"op": "chat",
+"start": 1797973581.604281,
+"end": 1797973582.474739,
+"status": "ok",
+"input_tokens": 8751,
+"output_tokens": 38
+},
+{
+"op": "execute_tool",
+"start": 1797973582.474968,
+"end": 1797973582.47503,
+"status": "ok",
+"tool": "last_played",
+"args": "{\"work_id\": \"W023\"}"
+},
+{
+"op": "chat",
+"start": 1797973582.475392,
+"end": 1797973583.247966,
+"status": "ok",
+"input_tokens": 8818,
+"output_tokens": 28
+},
+{
+"op": "execute_tool",
+"start": 1797973583.248119,
+"end": 1797973583.248164,
+"status": "ok",
+"tool": "last_played",
+"args": "{\"work_id\": \"W033\"}"
+},
+{
+"op": "chat",
+"start": 1797973583.248495,
+"end": 1797973583.964498,
+"status": "ok",
+"input_tokens": 8875,
+"output_tokens": 28
+},
+{
+"op": "execute_tool",
+"start": 1797973583.964663,
+"end": 1797973583.964698,
+"status": "ok",
+"tool": "last_played",
+"args": "{\"work_id\": \"W034\"}"
+},
+{
+"op": "chat",
+"start": 1797973583.965164,
+"end": 1797973586.902707,
+"status": "ok",
+"input_tokens": 8941,
+"output_tokens": 156
+},
+{
+"op": "execute_tool",
+"start": 1797973586.902889,
+"end": 1797973586.903046,
+"status": "ok",
+"tool": "save_programme",
+"args": "{\"date\": \"2027-07-16\", \"work_ids\": [\"W019\", \"W023\", \"W033\", \"W034\"]}"
+},
+{
+"op": "chat",
+"start": 1797973586.903445,
+"end": 1797973591.40987,
+"status": "ok",
+"input_tokens": 9130,
+"output_tokens": 238
+}
+]
 }
 ]
