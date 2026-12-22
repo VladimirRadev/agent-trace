@@ -24,7 +24,7 @@ def init(dsn: str | None, *, release: str | None = None, environment: str = "dev
         data_collection={"gen_ai": {"inputs": True, "outputs": True}},
         # The auto integration labels every endpoint "openai" and leaves out the agent name,
         # so chat spans are written by hand in agent.py for OpenRouter and local servers.
-        # The stdlib one records helper processes of the openai package, with local paths; the httpx2 one doubles every chat span.
+        # The stdlib one records helper processes of the openai package, with local paths; httpx2 doubles chat spans.
         disabled_integrations=[OpenAIIntegration(), StdlibIntegration(), Httpx2Integration()],
         transport=transport,
     )

@@ -19,3 +19,4 @@ jobs:
       - run: uv run pytest -q
         env:
           SENTRY_AGENT_HINTS: "0"
+      - run: node --test web/score.test.js
