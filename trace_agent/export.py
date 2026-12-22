@@ -16,7 +16,8 @@ FIELDS = ["span_id", "parent_span", "span.op", "precise.start_ts", "precise.fini
           "gen_ai.tool.name", "gen_ai.tool.call.arguments", "gen_ai.usage.input_tokens", "gen_ai.usage.output_tokens",
           "task.id", "eval.problems", *(TYPED := {
               # Without a type Sentry reads an attribute as text: a number or a true/false then comes back as null.
-              "run.seed": "tags[run.seed,number]", "eval.correct": "tags[eval.correct,boolean]"}).values()]
+              "run.seed": "tags[run.seed,number]", "eval.correct": "tags[eval.correct,boolean]",
+              "agent.tool_calls": "tags[agent.tool_calls,number]"}).values()]
 PER_PAGE = 100
 
 
@@ -41,6 +42,9 @@ def spans(query: str, fields: list[str] = FIELDS, period: str = "14d") -> list[d
 def trace(trace_id: str) -> dict:
     rows = spans(f"trace:{trace_id} span.op:gen_ai.*")
     [agent] = [r for r in rows if r["span.op"] == "gen_ai.invoke_agent"]
+    tools, expected = sum(r["span.op"] == "gen_ai.execute_tool" for r in rows), agent[TYPED["agent.tool_calls"]]
+    if tools != expected:  # spans arrive over about a minute; a half-arrived trace would play as a shorter tune
+        raise RuntimeError(f"trace {trace_id}: {tools} tool spans, the agent made {expected}")
     return {
         "trace_id": trace_id, "release": agent["release"],
         "task": agent["task.id"],
