@@ -22,6 +22,12 @@ from .grader import grade
 
 MODEL = "gemma-4-26B-A4B-it-qat-4bit"  # the name on the spans; the local server has one model loaded
 MAX_STEPS = 40
+# What each release does differently. Older releases stay runnable from the newest code.
+RELEASES = {
+    "1.0.0": {},  # one seed for all steps of a run
+    "1.0.1": {"tell_repeats": True},  # the cheap remedy: only tell the agent that it repeats itself
+    "1.1.0": {"seed_per_step": True},  # the cause: every step gets its own random numbers
+}
 
 
 def run_one(client: openai.OpenAI, task: dict, seed: int, version: str, model: str = MODEL,
@@ -29,7 +35,8 @@ def run_one(client: openai.OpenAI, task: dict, seed: int, version: str, model: s
     library = Library()
     agent = Agent(name="Concert Planner", client=client, model=model, provider="mlx-local", system=SYSTEM,
                   tools=library.tools(), max_steps=MAX_STEPS, temperature=temperature,
-                  extra_body={"seed": seed, "max_tokens": 4000, "chat_template_kwargs": {"enable_thinking": False}})
+                  seed=seed, **RELEASES.get(version, {}),
+                  extra_body={"max_tokens": 4000, "chat_template_kwargs": {"enable_thinking": False}})
     row = {"task": task["id"], "seed": seed, "version": version, "model": model, "problems": None}
 
     def score() -> dict:
@@ -57,7 +64,7 @@ def run_one(client: openai.OpenAI, task: dict, seed: int, version: str, model: s
 def main() -> None:
     p = argparse.ArgumentParser()
     p.add_argument("--base-url", required=True)
-    p.add_argument("--version", required=True)
+    p.add_argument("--version", required=True, choices=RELEASES)
     p.add_argument("--model", default=MODEL)
     p.add_argument("--out", type=Path, required=True)
     p.add_argument("--seeds", type=int, default=3)

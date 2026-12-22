@@ -125,3 +125,26 @@ def test_an_empty_message_is_not_an_answer(spans):
 
     r = make(FakeClient(completion(""), completion(" ")), max_steps=2).run("x")
     assert (r.answer, r.stop) == (None, "max_steps")
+
+
+def test_a_repeat_is_told_so_only_when_the_release_does_that(spans):
+    def answers(**kw):
+        same = completion(tool_calls=[("add", '{"a": 1, "b": 2}')])
+        client = FakeClient(same, same, completion("3"))
+        make(client, **kw).run("1+2?")
+        return [m["content"] for m in client.requests[0]["messages"] if m["role"] == "tool"]
+
+    assert answers() == ['{"sum": 3}'] * 2
+    first, second = answers(tell_repeats=True)
+    assert first == '{"sum": 3}'
+    assert json.loads(second)["answer"] == {"sum": 3} and "tool call number 1" in json.loads(second)["note"]
+
+
+def test_seed_is_the_same_or_its_own_at_every_step(spans):
+    def seeds(**kw):
+        client = FakeClient(completion(tool_calls=[("add", '{"a": 1, "b": 2}')]), completion("3"))
+        make(client, seed=2, **kw).run("1+2?")
+        return [r["seed"] for r in client.requests]
+
+    assert (seeds(), seeds(seed_per_step=True)) == ([2, 2], [2001, 2002])
+    assert [s["attrs"]["gen_ai.request.seed"] for s in by_op(spans(), "gen_ai.chat")] == [2, 2, 2001, 2002]

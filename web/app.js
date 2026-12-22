@@ -11,7 +11,7 @@
   function args(span) {
     try { return Object.values(JSON.parse(span.args || '{}')).map((v) => Array.isArray(v) ? v.join(', ') : v).join(', ') } catch { return span.args }
   }
-  const nth = (n) => ['', '1st', '2nd', '3rd'][n] ?? n + 'th'
+  const nth = (n) => n + (n % 100 > 10 && n % 100 < 14 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] ?? 'th')
   function words(note) { // what is heard, for people who do not hear it: [text, is it a wrong or repeated note]
     if (note.kind === 'model') return [`The low note: the model is thinking (${(note.span.input_tokens ?? 0).toLocaleString('en')} tokens in).`]
     if (note.kind === 'end') return ['The home chord: the agent gave its answer.']

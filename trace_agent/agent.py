@@ -40,6 +40,9 @@ class RunResult:
 
 EMPTY = "Your last message was empty. Go on with a tool call, or give your final answer."
 
+REPEAT = ("You already made this exact call: it was your tool call number {}, and the answer has not changed. Making "
+          "it again cannot tell you more. Work with what you know, make a different call, or finish.")
+
 
 def call_key(name: str, raw_arguments: str) -> str:
     """Same tool, same arguments, whatever the key order or spacing."""
@@ -51,15 +54,17 @@ def call_key(name: str, raw_arguments: str) -> str:
 
 class Agent:
     def __init__(self, *, name: str, client: Any, model: str, provider: str, system: str,
-                 tools: list[Tool], max_steps: int = 8, temperature: float = 0.0, extra_body: dict | None = None):
+                 tools: list[Tool], max_steps: int = 8, temperature: float = 0.0, extra_body: dict | None = None,
+                 seed: int | None = None, seed_per_step: bool = False, tell_repeats: bool = False):
         self.name, self.client, self.model, self.provider = name, client, model, provider
         self.system, self.max_steps, self.temperature = system, max_steps, temperature
-        self.extra_body = extra_body
+        self.extra_body, self.tell_repeats = extra_body, tell_repeats
+        self.seed, self.seed_per_step = seed, seed_per_step
         self.tools = {t.name: t for t in tools}
         self._tool_defs = json.dumps([{"name": t.name, "description": t.description} for t in tools])
         self._usage = [0, 0]
         self._tool_stats = [0, 0]
-        self._seen: set[str] = set()
+        self._seen: dict[str, int] = {}
         self.empty_messages = 0
 
     def _base(self, op: str) -> dict:
@@ -69,7 +74,7 @@ class Agent:
     def run(self, task: str, *, conversation_id: str | None = None, attributes: dict | None = None,
             grade: Callable[[], dict] | None = None) -> RunResult:
         """`grade` runs inside the agent span after the last step; what it returns becomes span attributes."""
-        self._usage, self._tool_stats, self._seen = [0, 0], [0, 0], set()
+        self._usage, self._tool_stats, self._seen = [0, 0], [0, 0], {}
         self.empty_messages = 0
         messages: list[dict] = [{"role": "system", "content": self.system}, {"role": "user", "content": task}]
         with sentry_sdk.isolation_scope():
@@ -85,7 +90,7 @@ class Agent:
             with sentry_sdk.start_span(name=f"invoke_agent {self.name}", attributes=attrs) as span:
                 answer, stop, step = None, "max_steps", 0
                 for step in range(1, self.max_steps + 1):
-                    msg = self._chat(messages)
+                    msg = self._chat(messages, step)
                     messages.append(msg)
                     if not msg.get("tool_calls"):
                         if (msg.get("content") or "").strip():
@@ -113,21 +118,29 @@ class Agent:
     def _repeated(self) -> int:
         return self._tool_stats[0] - len(self._seen)
 
-    def _chat(self, messages: list[dict]) -> dict:
+    def _seed(self, step: int) -> dict:
+        # The server restarts its random numbers from the seed on every request: one seed for a whole run means that
+        # every step draws the same numbers. Seed and step together stay repeatable and still differ from step to step.
+        if self.seed is None:
+            return {}
+        return {"seed": self.seed * 1000 + step if self.seed_per_step else self.seed}
+
+    def _chat(self, messages: list[dict], step: int) -> dict:
         system, parts = to_parts(messages)
+        seed = self._seed(step)
         attrs = self._base("chat") | {
             "gen_ai.request.model": self.model,
             "gen_ai.request.temperature": self.temperature,
             "gen_ai.input.messages": json.dumps(parts),
             "gen_ai.tool.definitions": self._tool_defs,
-        }
+        } | {f"gen_ai.request.{k}": v for k, v in seed.items()}
         if system:
             attrs["gen_ai.system_instructions"] = system
         with sentry_sdk.start_span(name=f"chat {self.model}", attributes=attrs) as span:
             try:
                 resp = self.client.chat.completions.create(
                     model=self.model, messages=messages, temperature=self.temperature,
-                    tools=[t.schema() for t in self.tools.values()] or None, extra_body=self.extra_body)
+                    tools=[t.schema() for t in self.tools.values()] or None, extra_body=self.extra_body, **seed)
             except Exception as exc:
                 span.status = "error"
                 span.set_attribute("error.type", type(exc).__name__)
@@ -162,12 +175,14 @@ class Agent:
         if tool:
             attrs["gen_ai.tool.description"] = tool.description
         self._tool_stats[0] += 1
-        self._seen.add(call_key(name, raw))
+        first = self._seen.setdefault(call_key(name, raw), self._tool_stats[0])
         with sentry_sdk.start_span(name=f"execute_tool {name}", attributes=attrs) as span:
             try:
                 if tool is None:
                     raise LookupError(f"unknown tool {name!r}")
                 result = tool.fn(**json.loads(raw))
+                if self.tell_repeats and first < self._tool_stats[0]:
+                    result = {"note": REPEAT.format(first), "answer": result}
                 text = result if isinstance(result, str) else json.dumps(result)
                 span.set_attribute("gen_ai.tool.call.result", text)
                 return text
