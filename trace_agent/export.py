@@ -42,8 +42,10 @@ def trace(trace_id: str) -> dict:
     rows = spans(f"trace:{trace_id} span.op:gen_ai.*")
     [agent] = [r for r in rows if r["span.op"] == "gen_ai.invoke_agent"]
     return {
-        "trace_id": trace_id, "release": agent["release"], "task": agent["task.id"],
-        "seed": int(agent[TYPED["run.seed"]]), "correct": agent[TYPED["eval.correct"]], "problems": agent["eval.problems"] or "",
+        "trace_id": trace_id, "release": agent["release"],
+        "task": agent["task.id"],
+        "seed": int(agent[TYPED["run.seed"]]), "correct": agent[TYPED["eval.correct"]],
+        "problems": agent["eval.problems"] or "",
         "spans": [{"op": r["span.op"].removeprefix("gen_ai."), "start": r["precise.start_ts"],
                    "end": r["precise.finish_ts"], "status": r["span.status"]}
                   | ({"tool": r["gen_ai.tool.name"], "args": r["gen_ai.tool.call.arguments"]}
