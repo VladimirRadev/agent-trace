@@ -18,16 +18,17 @@ from . import telemetry
 from .agent import Agent
 from .concert import SYSTEM, TASKS, Library, grade
 
-MODEL = "gemma-4-26B-A4B-it-qat-4bit"
+MODEL = "gemma-4-26B-A4B-it-qat-4bit"  # the name on the spans; the local server has one model loaded
 MAX_STEPS = 40
 
 
-def run_one(client: openai.OpenAI, task: dict, seed: int, version: str, temperature: float = 0.6) -> dict:
+def run_one(client: openai.OpenAI, task: dict, seed: int, version: str, model: str = MODEL,
+            temperature: float = 0.6) -> dict:
     library = Library()
-    agent = Agent(name="Concert Planner", client=client, model=MODEL, provider="mlx-local", system=SYSTEM,
+    agent = Agent(name="Concert Planner", client=client, model=model, provider="mlx-local", system=SYSTEM,
                   tools=library.tools(), max_steps=MAX_STEPS, temperature=temperature,
                   extra_body={"seed": seed, "max_tokens": 1500, "chat_template_kwargs": {"enable_thinking": False}})
-    row = {"task": task["id"], "seed": seed, "version": version, "problems": None}
+    row = {"task": task["id"], "seed": seed, "version": version, "model": model, "problems": None}
 
     def score() -> dict:
         row["problems"] = grade(task, library.saved)
@@ -52,6 +53,7 @@ def main() -> None:
     p = argparse.ArgumentParser()
     p.add_argument("--base-url", required=True)
     p.add_argument("--version", required=True)
+    p.add_argument("--model", default=MODEL)
     p.add_argument("--out", type=Path, required=True)
     p.add_argument("--seeds", type=int, default=3)
     p.add_argument("--minutes", type=float, default=20, help="start no new run after this many minutes")
@@ -68,7 +70,7 @@ def main() -> None:
             if time.time() - t0 > a.minutes * 60:
                 print("time used, stopping cleanly")
                 return
-            row = run_one(client, task, seed, a.version)
+            row = run_one(client, task, seed, a.version, a.model)
             with a.out.open("a") as f:
                 f.write(json.dumps(row) + "\n")
             verdict = "ok" if row["problems"] == [] else row.get("error") or row["problems"]
