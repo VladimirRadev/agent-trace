@@ -47,3 +47,13 @@ def test_search_pages_do_not_overlap():
     pages = [lib.search_works(forces="strings", page=p) for p in range(1, 4)]
     ids = [w["id"] for p in pages for w in p["works"]]
     assert len(ids) == len(set(ids)) == 24 and pages[0]["pages"] == -(-pages[0]["total"] // 8)
+
+
+def test_every_tool_accepts_what_its_schema_promises():
+    lib = Library()
+    tools = {t.name: t for t in lib.tools()}
+    sample = {"composer": "Elgar", "forces": "strings", "year_from": 1800, "year_to": 1950, "page": 1,
+              "work_id": "W001", "name": "Edward Elgar", "date": "2027-02-05", "work_ids": ["W001"]}
+    for t in tools.values():
+        assert t.fn(**{k: sample[k] for k in t.parameters["properties"]}), t.name
+    assert lib.saved == {"2027-02-05": ["W001"]}

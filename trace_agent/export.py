@@ -1,6 +1,6 @@
-"""Read finished runs back from Sentry's API and write the few fields the page needs. Sentry is the only source of spans.
+"""Read finished runs back from Sentry's API and write the few fields the page needs.
 
-    SENTRY_TOKEN=... SENTRY_ORG=... python -m trace_agent.export --out web/traces.js TRACE_ID ...
+    SENTRY_TOKEN=... SENTRY_ORG=... python -m trace_agent.export --out web/traces.js ID ...
 """
 
 from __future__ import annotations
@@ -14,7 +14,9 @@ from pathlib import Path
 
 FIELDS = ["span_id", "parent_span", "span.op", "precise.start_ts", "precise.finish_ts", "span.status", "release",
           "gen_ai.tool.name", "gen_ai.tool.call.arguments", "gen_ai.usage.input_tokens", "gen_ai.usage.output_tokens",
-          "gen_ai.conversation.id", "task.id", "run.seed", "eval.correct", "eval.problems", "agent.repeated_calls"]
+          "task.id", "eval.problems", *(TYPED := {
+              # Without a type Sentry reads an attribute as text: a number or a true/false then comes back as null.
+              "run.seed": "tags[run.seed,number]", "eval.correct": "tags[eval.correct,boolean]"}).values()]
 PER_PAGE = 100
 
 
@@ -40,8 +42,8 @@ def trace(trace_id: str) -> dict:
     rows = spans(f"trace:{trace_id} span.op:gen_ai.*")
     [agent] = [r for r in rows if r["span.op"] == "gen_ai.invoke_agent"]
     return {
-        "trace_id": trace_id, "release": agent["release"], "task": agent["task.id"], "seed": agent["run.seed"],
-        "correct": agent["eval.correct"] in (True, "true", "True", 1), "problems": agent["eval.problems"] or "",
+        "trace_id": trace_id, "release": agent["release"], "task": agent["task.id"],
+        "seed": int(agent[TYPED["run.seed"]]), "correct": agent[TYPED["eval.correct"]], "problems": agent["eval.problems"] or "",
         "spans": [{"op": r["span.op"].removeprefix("gen_ai."), "start": r["precise.start_ts"],
                    "end": r["precise.finish_ts"], "status": r["span.status"]}
                   | ({"tool": r["gen_ai.tool.name"], "args": r["gen_ai.tool.call.arguments"]}

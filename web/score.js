@@ -1,7 +1,7 @@
 // Sentry spans of one trace -> notes -> sound samples. Pure functions, no Web Audio, so the page, the tests and the
 // video use the same code. The rules are in docs/sound-rules.md.
 (function (root) {
-  const SPEED = 4, GRID = 0.125, STRUM = 0.04, RING = 0.4, RATE = 44100
+  const SPEED = 4, BEAT = 0.2, RATE = 44100
   // Grieg, "Morning Mood" (1875), first 24 notes, moved to G major so it sits inside the staff, as MIDI numbers
   const TUNE = [74, 71, 69, 67, 69, 71, 74, 71, 69, 67, 69, 71, 69, 71, 74, 71, 74, 76, 71, 76, 74, 71, 69, 67]
   const HOME = [43, 50, 59, 67]
@@ -16,26 +16,26 @@
     const spans = [...trace.spans].sort((a, b) => a.start - b.start)
     const agent = spans.find((s) => s.op === 'invoke_agent')
     const seen = new Map(), notes = []
-    let turn = -1, inTurn = 0, turnStart = 0
+    let turn = -1, wait = 0 // wait: seconds the clock has stood still so that short calls could be heard
     for (const s of spans) {
-      const t = (s.start - agent.start) / SPEED, d = (s.end - s.start) / SPEED
+      const t = (s.start - agent.start) / SPEED + wait, d = (s.end - s.start) / SPEED
       if (s.op === 'chat') {
-        turn++; inTurn = 0
+        turn++
         const loud = Math.min(1, Math.max(0, Math.log2(Math.max(1, s.input_tokens || 1) / 500) / 7)) // 500 tokens = quiet, 64,000 = full
         notes.push({ kind: 'model', t, d, midi: [43, 50], gain: 0.25 + 0.75 * loud, span: s, turn })
       } else if (s.op === 'execute_tool') {
         const key = callKey(s), before = seen.get(key)
         const n = before ? before.n : seen.size
-        if (inTurn === 0) turnStart = Math.round(t / GRID) * GRID
-        const note = { kind: s.status === 'error' ? 'error' : before ? 'repeat' : 'tool', t: turnStart + STRUM * inTurn++, d: Math.max(d, RING),
+        const note = { kind: s.status === 'error' ? 'error' : before ? 'repeat' : 'tool', t, d: Math.max(d, BEAT),
           n, times: before ? ++before.times : 1, midi: [TUNE[n % TUNE.length]], gain: 1, span: s, turn }
         if (!before) seen.set(key, { n, times: 1 })
         if (note.kind === 'error') note.midi.push(note.midi[0] - 1)
         notes.push(note)
+        wait += Math.max(0, BEAT - d)
       }
     }
-    const end = (agent.end - agent.start) / SPEED
-    if (agent.status !== 'error') notes.push({ kind: 'end', t: Math.max(end, turnStart + GRID), d: 2.5, midi: HOME, gain: 0.8, span: agent, turn })
+    const end = (agent.end - agent.start) / SPEED + wait
+    if (agent.status !== 'error') notes.push({ kind: 'end', t: end, d: 2.5, midi: HOME, gain: 0.8, span: agent, turn })
     return { notes, end, length: end + 3 }
   }
 

@@ -90,7 +90,7 @@ class Library:
         s, i, wid = {"type": "string"}, {"type": "integer"}, {"type": "string", "description": "for example W012"}
         day = {"type": "string", "description": "YYYY-MM-DD"}
 
-        def tool(name: str, text: str, required: list[str], **props: dict) -> Tool:
+        def tool(name: str, text: str, required: list[str], /, **props: dict) -> Tool:
             return Tool(name, text, {"type": "object", "properties": props, "required": required}, getattr(self, name))
 
         return [
