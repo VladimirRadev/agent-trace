@@ -3,7 +3,7 @@ import random
 
 import pytest
 
-from trace_agent.concert import COMPOSERS, TASKS, WORKS, Library
+from trace_agent.concert import COMPOSERS, HOLDOUT, TASKS, WORKS, Library
 from trace_agent.grader import grade
 
 
@@ -41,7 +41,7 @@ def test_every_composer_has_a_row():
     assert {w["composer"] for w in WORKS.values()} == set(COMPOSERS)
 
 
-@pytest.mark.parametrize("task", TASKS.values(), ids=list(TASKS))
+@pytest.mark.parametrize("task", (TASKS | HOLDOUT).values(), ids=[*TASKS, *HOLDOUT])
 def test_a_task_has_a_solution_unless_it_says_so(task):
     assert bool(solve(task)) != bool(task.get("impossible"))
 

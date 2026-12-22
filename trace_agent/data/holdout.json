@@ -1,0 +1,223 @@
+[
+ {
+  "id": "H01",
+  "date": "2027-09-17",
+  "ask": "Plan 17 September 2027 for string orchestra: 4 pieces by 4 different composers, 64 to 68 minutes in total, no soloists.",
+  "need": {
+   "forces": [
+    "strings"
+   ],
+   "pieces": 4,
+   "minutes": [
+    64,
+    68
+   ],
+   "different_composers": true,
+   "soloists": 0
+  }
+ },
+ {
+  "id": "H02",
+  "date": "2027-09-24",
+  "ask": "Plan 24 September 2027 for small orchestra: 3 pieces by 3 different composers from Austria, 72 to 78 minutes in total, no soloists.",
+  "need": {
+   "forces": [
+    "small"
+   ],
+   "pieces": 3,
+   "minutes": [
+    72,
+    78
+   ],
+   "different_composers": true,
+   "country": [
+    3,
+    "Austria"
+   ],
+   "soloists": 0
+  }
+ },
+ {
+  "id": "H03",
+  "date": "2027-10-01",
+  "ask": "Plan 1 October 2027, string orchestra: 3 pieces, 48 to 52 minutes in total, exactly one of them with a soloist.",
+  "need": {
+   "forces": [
+    "strings"
+   ],
+   "pieces": 3,
+   "minutes": [
+    48,
+    52
+   ],
+   "soloists": 1
+  }
+ },
+ {
+  "id": "H04",
+  "date": "2027-06-25",
+  "ask": "Plan a small orchestra concert for the first Friday from 11 June 2027 on which the hall is free: 4 pieces by 4 different composers, 58 to 64 minutes in total, no piece longer than 20 minutes.",
+  "need": {
+   "forces": [
+    "small"
+   ],
+   "pieces": 4,
+   "minutes": [
+    58,
+    64
+   ],
+   "different_composers": true,
+   "longest_piece": 20
+  }
+ },
+ {
+  "id": "H05",
+  "date": "2027-10-08",
+  "ask": "An early evening on 8 October 2027: string orchestra, 4 pieces by 4 different composers, all written before 1800, 44 to 50 minutes in total.",
+  "need": {
+   "forces": [
+    "strings"
+   ],
+   "pieces": 4,
+   "minutes": [
+    44,
+    50
+   ],
+   "different_composers": true,
+   "written_before": [
+    4,
+    1800
+   ]
+  }
+ },
+ {
+  "id": "H06",
+  "date": "2027-10-15",
+  "ask": "Plan 15 October 2027 for wind ensemble: 2 pieces, both by women.",
+  "need": {
+   "forces": [
+    "winds"
+   ],
+   "pieces": 2,
+   "minutes": [
+    0,
+    999
+   ],
+   "women": 2
+  },
+  "impossible": true
+ },
+ {
+  "id": "H07",
+  "date": "2027-10-22",
+  "ask": "Plan 22 October 2027 for full orchestra: 2 pieces by 2 different composers, at least one by a woman, 60 to 66 minutes in total, no soloists.",
+  "need": {
+   "forces": [
+    "full"
+   ],
+   "pieces": 2,
+   "minutes": [
+    60,
+    66
+   ],
+   "different_composers": true,
+   "women": 1,
+   "soloists": 0
+  }
+ },
+ {
+  "id": "H08",
+  "date": "2027-10-29",
+  "ask": "Plan 29 October 2027, string orchestra: 5 pieces by 5 different composers from England, 55 to 62 minutes in total.",
+  "need": {
+   "forces": [
+    "strings"
+   ],
+   "pieces": 5,
+   "minutes": [
+    55,
+    62
+   ],
+   "different_composers": true,
+   "country": [
+    5,
+    "England"
+   ]
+  }
+ },
+ {
+  "id": "H09",
+  "date": "2027-04-30",
+  "ask": "Plan a string orchestra concert for the first Friday from 23 April 2027 on which the hall is free: 3 pieces, at least one written since 1980, 36 to 42 minutes in total, longest piece last.",
+  "need": {
+   "forces": [
+    "strings"
+   ],
+   "pieces": 3,
+   "minutes": [
+    36,
+    42
+   ],
+   "written_since": [
+    1,
+    1980
+   ],
+   "order": "longest last"
+  }
+ },
+ {
+  "id": "H10",
+  "date": "2027-11-05",
+  "ask": "Plan 5 November 2027 for small orchestra: 3 pieces by 3 different composers, exactly 70 minutes in total.",
+  "need": {
+   "forces": [
+    "small"
+   ],
+   "pieces": 3,
+   "minutes": [
+    70,
+    70
+   ],
+   "different_composers": true
+  }
+ },
+ {
+  "id": "H11",
+  "date": "2027-11-12",
+  "ask": "Plan 12 November 2027, string orchestra: 3 pieces, all by composers from Japan.",
+  "need": {
+   "forces": [
+    "strings"
+   ],
+   "pieces": 3,
+   "minutes": [
+    0,
+    999
+   ],
+   "country": [
+    3,
+    "Japan"
+   ]
+  },
+  "impossible": true
+ },
+ {
+  "id": "H12",
+  "date": "2027-11-19",
+  "ask": "Plan 19 November 2027 for string orchestra: 4 pieces by 4 different composers that we have never played before, in order from the oldest to the newest, 50 to 56 minutes in total, no soloists.",
+  "need": {
+   "forces": [
+    "strings"
+   ],
+   "pieces": 4,
+   "minutes": [
+    50,
+    56
+   ],
+   "different_composers": true,
+   "not_played_since": 1900,
+   "order": "oldest first",
+   "soloists": 0
+  }
+ }
+]

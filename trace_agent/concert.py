@@ -52,6 +52,7 @@ HALL_TAKEN = {"2027-02-19": "chess final", "2027-02-26": "chess final", "2027-03
               "2027-06-18": "floor repair", "2027-07-02": "theatre festival"}
 COMPOSERS = {r["name"]: r for r in _rows("composers.csv")}
 TASKS = {t["id"]: t for t in json.loads((DATA / "tasks.json").read_text())}
+HOLDOUT = {t["id"]: t for t in json.loads((DATA / "holdout.json").read_text())}  # written after the last change
 
 
 class Library:

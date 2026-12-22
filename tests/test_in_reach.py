@@ -7,7 +7,7 @@ import re
 
 import pytest
 
-from trace_agent.concert import TASKS, WORKS, Library
+from trace_agent.concert import HOLDOUT, TASKS, WORKS, Library
 from trace_agent.grader import grade
 from trace_agent.report import OUT_OF_REACH
 
@@ -31,6 +31,8 @@ def calls_needed(task: dict) -> int | None:
     query = {"composer": need["composer"][1]} if "composer" in need else {}
     if need.get("written_since", [0])[0] == need["pieces"]:
         query["year_from"] = need["written_since"][1]
+    if need.get("written_before", [0])[0] == need["pieces"]:
+        query["year_to"] = need["written_before"][1] - 1
     asks_people = any(k in need for k in ("women", "country", "countries_only", "countries_of", "different_countries"))
     for forces in need["forces"]:
         for page in itertools.count(1):
@@ -60,6 +62,9 @@ def calls_needed(task: dict) -> int | None:
     return None
 
 
-@pytest.mark.parametrize("task", [t for t in TASKS.values() if not t.get("impossible")], ids=lambda t: t["id"])
+SOLVABLE = [t for t in (TASKS | HOLDOUT).values() if not t.get("impossible")]
+
+
+@pytest.mark.parametrize("task", SOLVABLE, ids=lambda t: t["id"])
 def test_a_plain_script_is_within_the_step_limit_except_where_we_say_so(task):
     assert (calls_needed(task) is None) == (task["id"] in OUT_OF_REACH)

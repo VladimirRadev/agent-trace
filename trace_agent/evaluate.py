@@ -17,7 +17,7 @@ import sentry_sdk.traces
 
 from . import telemetry
 from .agent import Agent
-from .concert import SYSTEM, TASKS, Library
+from .concert import HOLDOUT, SYSTEM, TASKS, Library
 from .grader import grade
 
 MODEL = "gemma-4-26B-A4B-it-qat-4bit"  # the name on the spans; the local server has one model loaded
@@ -70,6 +70,7 @@ def main() -> None:
     p.add_argument("--base-url", required=True)
     p.add_argument("--version", required=True, choices=RELEASES)
     p.add_argument("--model", default=MODEL)
+    p.add_argument("--holdout", action="store_true", help="run the holdout tasks instead of the 24")
     p.add_argument("--out", type=Path, required=True)
     p.add_argument("--seeds", type=int, default=3)
     p.add_argument("--minutes", type=float, default=20, help="start no new run after this many minutes")
@@ -80,7 +81,7 @@ def main() -> None:
     done = {(r["task"], r["seed"]) for r in map(json.loads, a.out.open())} if a.out.exists() else set()
     t0 = time.time()
     for seed in range(1, a.seeds + 1):
-        for task in TASKS.values():
+        for task in (HOLDOUT if a.holdout else TASKS).values():
             if (task["id"], seed) in done:
                 continue
             if time.time() - t0 > a.minutes * 60:

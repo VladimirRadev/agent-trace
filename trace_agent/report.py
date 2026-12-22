@@ -9,7 +9,7 @@ import statistics
 import sys
 from collections import Counter
 
-from .concert import TASKS
+from .concert import HOLDOUT, TASKS
 from .export import spans
 
 CORRECT, REPEATED, CALLS = ("tags[eval.correct,boolean]", "tags[agent.repeated_calls,number]",
@@ -34,28 +34,28 @@ def summary(agents: list[dict], chats: list[dict]) -> dict:
     }
 
 
-# Tasks that a plain script solves with the same tools in 40 calls or fewer, plus the three that cannot be met.
-# The other seven need a cleverer search, so there the step limit could be the reason for a failure.
-OUT_OF_REACH = {"T04", "T05", "T06", "T14", "T15", "T21", "T24"}
-IN_REACH = set(TASKS) - OUT_OF_REACH
+# Tasks that a plain script solves with the same tools in 40 calls or fewer, plus those that cannot be met.
+# The others need a cleverer search, so there the step limit could be the reason for a failure.
+OUT_OF_REACH = {"T04", "T05", "T06", "T14", "T15", "T21", "T24", "H02", "H08", "H09", "H12"}
 
 
-def release(version: str, extra: str = "", tasks: set[str] | None = None) -> dict:
-    base = f"release:concert-agent@{version} environment:eval {extra}"
+def release(version: str) -> tuple[list[dict], list[dict]]:
+    base = f"release:concert-agent@{version} environment:eval"
     agents = spans(base + " span.op:gen_ai.invoke_agent",
                    ["trace", "span.status", "precise.start_ts", "precise.finish_ts", "task.id", "eval.problems",
                     CORRECT, REPEATED, CALLS])
     chats = spans(base + " span.op:gen_ai.chat",
                   ["trace", "span_id", "precise.start_ts", "gen_ai.usage.input_tokens", "gen_ai.usage.output_tokens"])
-    if tasks:
-        agents = [a for a in agents if a["task.id"] in tasks]
-    return summary(agents, chats)
+    return agents, chats
 
 
 def main() -> None:
     for version in sys.argv[1:]:
-        print(version, "all tasks", release(version))
-        print(version, "in reach ", release(version, tasks=IN_REACH))
+        agents, chats = release(version)
+        for name, tasks in (("24 tasks", set(TASKS)), ("in reach", set(TASKS) - OUT_OF_REACH),
+                            ("holdout", set(HOLDOUT)), ("holdout in reach", set(HOLDOUT) - OUT_OF_REACH)):
+            if chosen := [a for a in agents if a["task.id"] in tasks]:
+                print(version, name, summary(chosen, chats))
 
 
 if __name__ == "__main__":
