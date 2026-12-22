@@ -70,18 +70,18 @@ def count(rows: list[dict]) -> dict:
         "no_answer": agent["span.status"] == "error",
         # what the agent says it did, next to what the trace says it did
         "says": json.loads(agent["gen_ai.output.messages"] or "[{}]")[0].get("parts", [{}])[0].get("content", ""),
-        "did": {"saved": [{**a, "minutes": sum(WORKS[i]["minutes"] for i in a["work_ids"])} for a in saves],
+        "did": {"saved": [a | {"minutes": sum(WORKS[i]["minutes"] for i in a["work_ids"])} for a in saves],
                 "declined": declined, "read": looked("get_work", "work_id"),
                 "parts": looked("check_parts", "work_id"),
-                "last_played": looked("last_played", "work_id"), "composers": looked("get_composer", "name"),
-                "hall": looked("check_hall", "date")},
+                "last_played": looked("last_played", "work_id"),
+                "composers": looked("get_composer", "name"), "hall": looked("check_hall", "date")},
     }
 
 
 def release(version: str) -> list[dict]:
     runs: dict[str, list[dict]] = {}
-    for r in spans(f"release:concert-agent@{version} environment:eval span.op:[gen_ai.invoke_agent,gen_ai.execute_tool]",
-                   FIELDS):
+    ops = "span.op:[gen_ai.invoke_agent,gen_ai.execute_tool]"
+    for r in spans(f"release:concert-agent@{version} environment:eval {ops}", FIELDS):
         runs.setdefault(r["trace"], []).append(r)
     return [count(rows) for rows in runs.values()]
 
