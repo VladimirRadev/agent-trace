@@ -2,9 +2,9 @@
 // video use the same code. The rules are in docs/sound-rules.md.
 (function (root) {
   const SPEED = 4, GRID = 0.125, STRUM = 0.04, RING = 0.4, RATE = 44100
-  // Grieg, "Morning Mood" (1875), first 24 notes, moved to C major, as MIDI numbers
-  const TUNE = [79, 76, 74, 72, 74, 76, 79, 76, 74, 72, 74, 76, 74, 76, 79, 76, 79, 81, 76, 81, 79, 76, 74, 72]
-  const HOME = [48, 55, 64, 72]
+  // Grieg, "Morning Mood" (1875), first 24 notes, moved to G major so it sits inside the staff, as MIDI numbers
+  const TUNE = [74, 71, 69, 67, 69, 71, 74, 71, 69, 67, 69, 71, 69, 71, 74, 71, 74, 76, 71, 76, 74, 71, 69, 67]
+  const HOME = [43, 50, 59, 67]
 
   const sorted = (v) => Array.isArray(v) ? v.map(sorted)
     : v && typeof v === 'object' ? Object.fromEntries(Object.keys(v).sort().map((k) => [k, sorted(v[k])])) : v
@@ -22,7 +22,7 @@
       if (s.op === 'chat') {
         turn++; inTurn = 0
         const loud = Math.min(1, Math.max(0, Math.log2(Math.max(1, s.input_tokens || 1) / 500) / 7)) // 500 tokens = quiet, 64,000 = full
-        notes.push({ kind: 'model', t, d, midi: [36, 43], gain: 0.25 + 0.75 * loud, span: s, turn })
+        notes.push({ kind: 'model', t, d, midi: [43, 50], gain: 0.25 + 0.75 * loud, span: s, turn })
       } else if (s.op === 'execute_tool') {
         const key = callKey(s), before = seen.get(key)
         const n = before ? before.n : seen.size
