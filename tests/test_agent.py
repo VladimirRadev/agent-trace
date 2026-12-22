@@ -96,3 +96,13 @@ def test_to_parts_names_tool_responses_and_keeps_bad_arguments_raw():
     assert system == "s"
     assert parts[1]["parts"] == [{"type": "tool_call", "id": "c1", "name": "t", "arguments": "{oops"}]
     assert parts[2]["parts"] == [{"type": "tool_call_response", "id": "c1", "name": "t", "content": "r"}]
+
+
+def test_repeats_and_the_grade_land_on_the_agent_span(spans):
+    same = [("add", '{"a": 1, "b": 2}'), ("add", '{"b":2,"a":1}'), ("add", '{"a": 9, "b": 2}')]
+    client = FakeClient(completion(tool_calls=same), completion("done"))
+    r = make(client).run("x", attributes={"task.id": "T01"}, grade=lambda: {"eval.correct": False})
+    assert r.repeated_calls == 1
+    [agent] = by_op(spans(), "gen_ai.invoke_agent")
+    a = agent["attrs"]
+    assert (a["agent.repeated_calls"], a["agent.tool_calls"], a["eval.correct"], a["task.id"]) == (1, 3, False, "T01")
