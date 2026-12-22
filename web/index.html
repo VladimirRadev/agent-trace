@@ -18,9 +18,9 @@
   </section>
 
   <section>
-    <h2>The trace view shows the same thing twice</h2>
-    <p>This is the same run in Sentry. Above the line the agent reads different works. Below it, it reads one work again and again. Every row says <i>execute_tool get_work</i>, and every row is ok.</p>
-    <img class="shot" src="waterfall.png" width="1200" height="640" alt="Sentry trace waterfall. All rows look alike: execute_tool get_work, a few hundredths of a millisecond each. A line marks where the agent starts to repeat one call.">
+    <h2>In the waterfall, both halves look the same</h2>
+    <p>This is the same run in Sentry. Above the line the agent reads nine different works. Below it, it reads the ninth one again and again. Every row says <i>execute_tool get_work</i>. Sentry’s <i>Agent Activity</i> tab does list the arguments, so there you can read the loop, row by row.</p>
+    <picture><source media="(max-width: 640px)" srcset="waterfall-narrow.png" width="620" height="640"><img class="shot" src="waterfall.png" width="1200" height="640" alt="Sentry trace waterfall. All rows look alike: execute_tool get_work, a few hundredths of a millisecond each. A line marks where the agent starts to repeat one call."></picture>
   </section>
 
   <section>
