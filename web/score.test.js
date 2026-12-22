@@ -12,12 +12,12 @@ test('new calls walk through the tune, a repeat plays its old note', () => {
 })
 test('four seconds of the run are one second of music, and the clock waits one beat for a short call', () => {
   const s = score(run([chat(100, 104), tool(104, '{}'), chat(104.001, 112)]))
-  assert.deepEqual(s.notes.map((n) => +n.t.toFixed(2)), [0, 1, 1.2, 3.2])
-  assert.equal(+s.end.toFixed(3), 3.2)
+  assert.deepEqual(s.notes.map((n) => +n.t.toFixed(2)), [0, 1, 1.25, 3.25])
+  assert.equal(+s.end.toFixed(3), 3.25)
 })
 test('calls of one model answer play one after another', () => {
   const s = score(run([chat(100, 104), tool(104, '{"a":1}'), tool(104.001, '{"a":2}'), chat(104.002, 108), tool(108, '{"a":3}')]))
-  assert.deepEqual(tune(s).map((n) => +n.t.toFixed(2)), [1, 1.2, 2.4])
+  assert.deepEqual(tune(s).map((n) => +n.t.toFixed(2)), [1, 1.25, 2.5])
 })
 test('an error adds the half tone below; a run without an answer has no home chord', () => {
   const s = score(run([chat(100, 104), tool(104, '{}', { status: 'error' })], 'error'))
@@ -31,5 +31,5 @@ test('the score never looks at the grade', () => {
 test('the sound is finite, not silent and not clipped', () => {
   const out = render(score(run([chat(100, 104), tool(104, '{}'), chat(104, 111, 60000)])))
   let peak = 0; for (const v of out) peak = Math.max(peak, Math.abs(v))
-  assert.ok(peak > 0.05 && peak < 1, String(peak)); assert.ok(Math.abs(out.length - 6.2 * RATE) < 99)
+  assert.ok(peak > 0.05 && peak < 1, String(peak)); assert.ok(Math.abs(out.length - 6.25 * RATE) < 99)
 })

@@ -1,7 +1,7 @@
 // Sentry spans of one trace -> notes -> sound samples. Pure functions, no Web Audio, so the page, the tests and the
 // video use the same code. The rules are in docs/sound-rules.md.
 (function (root) {
-  const SPEED = 4, BEAT = 0.2, RATE = 44100
+  const SPEED = 4, BEAT = 0.25, RATE = 44100
   // Grieg, "Morning Mood" (1875), first 24 notes, moved to G major so it sits inside the staff, as MIDI numbers
   const TUNE = [74, 71, 69, 67, 69, 71, 74, 71, 69, 67, 69, 71, 69, 71, 74, 71, 74, 76, 71, 76, 74, 71, 69, 67]
   const HOME = [43, 50, 59, 67]
