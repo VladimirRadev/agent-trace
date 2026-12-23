@@ -1,4 +1,5 @@
 import json
+import subprocess
 
 import pytest
 from conftest import FakeClient, completion
@@ -96,3 +97,64 @@ def test_to_parts_names_tool_responses_and_keeps_bad_arguments_raw():
     assert system == "s"
     assert parts[1]["parts"] == [{"type": "tool_call", "id": "c1", "name": "t", "arguments": "{oops"}]
     assert parts[2]["parts"] == [{"type": "tool_call_response", "id": "c1", "name": "t", "content": "r"}]
+
+
+def test_repeats_and_the_grade_land_on_the_agent_span(spans):
+    same = [("add", '{"a": 1, "b": 2}'), ("add", '{"b":2,"a":1}'), ("add", '{"a": 9, "b": 2}')]
+    client = FakeClient(completion(tool_calls=same), completion("done"))
+    r = make(client).run("x", attributes={"task.id": "T01"}, grade=lambda: {"eval.correct": False})
+    assert r.repeated_calls == 1
+    [agent] = by_op(spans(), "gen_ai.invoke_agent")
+    a = agent["attrs"]
+    assert (a["agent.repeated_calls"], a["agent.tool_calls"], a["eval.correct"], a["task.id"]) == (1, 3, False, "T01")
+
+
+def test_only_agent_spans_are_sent(spans):
+    make(FakeClient(completion(tool_calls=[("sh", "{}")]), completion("x"))).run("x", grade=lambda: subprocess.run(
+        ["true"], check=True) and {})
+    assert {s["attrs"]["sentry.op"].split(".")[0] for s in spans()} == {"gen_ai"}
+
+
+def test_an_empty_message_is_not_an_answer(spans):
+    client = FakeClient(completion(None, finish="length"), completion("5"))
+    r = make(client).run("2+3?")
+    assert (r.answer, r.stop, r.steps) == ("5", "answer", 2)
+    assert "empty" in client.requests[1]["messages"][3]["content"]
+    [agent] = by_op(spans(), "gen_ai.invoke_agent")
+    assert agent["attrs"]["agent.empty_messages"] == 1
+
+    r = make(FakeClient(completion(""), completion(" ")), max_steps=2).run("x")
+    assert (r.answer, r.stop) == (None, "max_steps")
+
+
+def test_a_repeat_is_told_so_only_when_the_release_does_that(spans):
+    def answers(**kw):
+        same = completion(tool_calls=[("add", '{"a": 1, "b": 2}')])
+        client = FakeClient(same, same, completion("3"))
+        make(client, **kw).run("1+2?")
+        return [m["content"] for m in client.requests[0]["messages"] if m["role"] == "tool"]
+
+    assert answers() == ['{"sum": 3}'] * 2
+    first, second = answers(tell_repeats=True)
+    assert first == '{"sum": 3}'
+    assert json.loads(second)["answer"] == {"sum": 3} and "tool call number 1" in json.loads(second)["note"]
+
+
+def test_seed_is_the_same_or_its_own_at_every_step(spans):
+    def seeds(**kw):
+        client = FakeClient(completion(tool_calls=[("add", '{"a": 1, "b": 2}')]), completion("3"))
+        make(client, seed=2, **kw).run("1+2?")
+        return [r["seed"] for r in client.requests]
+
+    assert (seeds(), seeds(seed_per_step=True)) == ([2, 2], [2001, 2002])
+    assert [s["attrs"]["gen_ai.request.seed"] for s in by_op(spans(), "gen_ai.chat")] == [2, 2, 2001, 2002]
+
+
+def test_thoughts_stay_in_the_history_only_when_the_release_does_that(spans):
+    def sent_back(**kw):
+        call = [("add", '{"a": 6, "b": 7}')]
+        client = FakeClient(completion(None, tool_calls=call, reasoning="\n6+7\n"), completion("13"))
+        make(client, **kw).run("q")
+        return client.requests[1]["messages"][2].get("reasoning")
+
+    assert (sent_back(), sent_back(keep_thoughts=True)) == (None, "6+7")

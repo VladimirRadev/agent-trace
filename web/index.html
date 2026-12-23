@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Play the trace</title>
+<meta name="description" content="Runs of an AI agent, read from Sentry and played as music. New work moves the tune on, repeated work holds the note.">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main>
+  <section class="first">
+    <h1>Play the trace</h1>
+    <p class="under">One run of an AI agent, read from Sentry and played as music. Each new step plays the next note of a tune. Listen for the moment it gets stuck.</p>
+    <div class="credits"><p id="who"></p><p>Melody by Edvard Grieg, 1875<br>Rhythm by the agent</p></div>
+    <figure id="stuck"></figure>
+  </section>
+
+  <section>
+    <h2>In the waterfall, both halves look the same</h2>
+    <p>This is the same run in Sentry. Above the line the agent reads nine different works. Below it, it reads the ninth one again and again. Every tool row says <i>execute_tool get_work</i>. Sentry’s <i>Agent Activity</i> tab does list the arguments, so there you can read the loop, row by row.</p>
+    <picture><source media="(max-width: 640px)" srcset="waterfall-narrow.png" width="620" height="640"><img class="shot" src="waterfall.png" width="1200" height="640" alt="Sentry trace waterfall. All rows look alike: execute_tool get_work, a few hundredths of a millisecond each. A line marks where the agent starts to repeat one call."></picture>
+  </section>
+
+  <section>
+    <h2>The same task after the fix</h2>
+    <p>The model’s thinking had been switched off, to save time. My explanation: the agent had all the playing times and no place to add them up. With thinking on, the tune moves on. The long low notes are the thinking. In one of them it checks its sum: “Wait, I should double check the sum: 20 + 12 + 11 + 17 = 60.”</p>
+    <figure id="fixed"></figure>
+  </section>
+
+  <section>
+    <h2>How a trace is played</h2>
+    <p>The rules were written down before this model’s first run, and they are the same for every run. Model calls play four times faster than they ran, and every tool call gets at least a quarter of a second. The music never looks at the grade.</p>
+    <ul class="rules" id="rules"></ul>
+  </section>
+
+  <section>
+    <h2>Before and after, counted</h2>
+    <p>Every number comes from the spans in Sentry. I call a run stuck when five or more of its calls are exact copies of earlier ones. The first run of each task. Release 1.3.0 also gives every step its own random seed and keeps the thoughts from step to step; tried alone, the seed did not end the loops. The new tasks are probably easier, so compare the two columns, not the two groups.</p>
+    <div class="scroll"><table>
+      <thead><tr><th></th><th class="n">Thinking off (1.0.0)</th><th class="n">Thinking on (1.3.0)</th></tr></thead>
+      <tbody>
+        <tr><td>Right, of 24 tasks</td><td class="n">3</td><td class="n">12</td></tr>
+        <tr><td>Stuck, of 24 tasks</td><td class="n">12</td><td class="n">0</td></tr>
+        <tr><td>Right, of 12 new tasks written after the last change</td><td class="n">3</td><td class="n">11</td></tr>
+        <tr><td>Stuck, of the 12 new tasks</td><td class="n">4</td><td class="n">0</td></tr>
+        <tr><td>Median time of a run, 24 tasks</td><td class="n">26 s</td><td class="n">87 s</td></tr>
+      </tbody>
+    </table></div>
+  </section>
+
+  <section>
+    <h2>What you cannot hear</h2>
+    <p id="limit"></p>
+    <figure id="fine"></figure>
+  </section>
+</main>
+<footer>
+  <p>The agent plans concert programmes for a small orchestra. Its library lists real works with rounded playing times; loans, the hall calendar and past concerts are invented. The model is Gemma 4 26B on a laptop. The spans on this page were exported from Sentry; nothing is sent anywhere when you press play.</p>
+</footer>
+<script src="score.js"></script>
+<script src="traces.js"></script>
+<script src="app.js"></script>
+<script src="rules.js"></script>
+<script src="page.js"></script>
+</body>
+</html>
