@@ -3,7 +3,7 @@
 Written and committed before the first real run of the agent existed, so no rule was chosen to make a bad run sound bad.
 Input: the spans of one trace, read back from Sentry's API. Nothing else. The code is `web/score.js`.
 
-1. **Clock.** Four seconds of the run are one second of music, for every run.
+1. **Clock.** Four seconds of the run are one second of music, for every run, plus the waiting time of rule 2.
 2. **Beat.** Every tool call gets at least one beat of 0.25 s, because most of ours take under a millisecond and could not
    be heard. The clock waits for it. Tool calls asked for in the same model answer therefore play one after another, in the
    order of the trace.
@@ -27,4 +27,5 @@ code never reads it.
 - 22 Dec 2026, 16:31 Sofia: rule 2 changed after one smoke run on another model (a correct one, looked at, not listened to).
   It showed nine tool calls in one model answer, which the first version (all on the same beat, 0.04 s apart) would have
   blurred into one sound. Still before the first run of the tested agent.
-- 22 Dec 2026, 17:06 Sofia: beat 0.25 s instead of 0.2 s, closer to the tempo of the melody. Still before the first run.
+- 22 Dec 2026, 17:06 Sofia: beat 0.25 s instead of 0.2 s, closer to the tempo of the melody. Still before the first run of the tested agent. A second smoke run on the other model had
+  happened at 16:36; the change does not come from it.

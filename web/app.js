@@ -13,7 +13,7 @@
   }
   const nth = (n) => n + (n % 100 > 10 && n % 100 < 14 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] ?? 'th')
   function words(note) { // what is heard, for people who do not hear it: [text, is it a wrong or repeated note]
-    if (note.kind === 'model') return [`The low note: the model is thinking (${(note.span.input_tokens ?? 0).toLocaleString('en')} tokens in).`]
+    if (note.kind === 'model') return [`The low note: the model is working (${(note.span.input_tokens ?? 0).toLocaleString('en')} tokens in).`]
     if (note.kind === 'end') return ['The home chord: the agent gave its answer.']
     const call = `${say[note.span.tool] ?? note.span.tool} (${args(note.span)})`
     if (note.kind === 'error') return [`A wrong note: this call failed: ${call}.`, true]
@@ -25,6 +25,7 @@
     constructor(figure, trace, opts = {}) {
       this.figure = figure; this.trace = trace; this.opts = opts
       this.score = Score.score(trace)
+      const agent = trace.spans.find((s) => s.op === 'invoke_agent'); this.took = Math.round(agent.end - agent.start)
       figure.classList.add('score')
       figure.innerHTML = `<div class="sheet"><svg role="img"></svg><button class="play" type="button"></button></div><p class="said" aria-live="polite"></p>
         <div class="tools"><label>Volume <input type="range" min="0" max="1" step="0.01" value="0.8"></label><span class="time"></span></div>`
@@ -45,7 +46,7 @@
       this.button.innerHTML = on ? '<svg viewBox="0 0 10 10"><path d="M1 1h3v8H1zM6 1h3v8H6z"/></svg>' : '<svg viewBox="0 0 10 10"><path d="M2 .6 9.4 5 2 9.4z"/></svg>'
       this.button.setAttribute('aria-label', on ? 'Stop' : `Play ${this.opts.name ?? 'this run'}`)
     }
-    clock(t) { const f = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`; this.time.textContent = `${f(Math.min(t, this.score.end))} of ${f(this.score.end)}, four times faster than the run` }
+    clock(t) { const f = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`; this.time.textContent = `${f(Math.min(t, this.score.end))} of ${f(this.score.end)}. The run took ${this.took} seconds.` }
     draw() {
       const box = this.svg.parentNode, W = box.clientWidth; if (!W) return
       const small = W < 640, gap = small ? 15 : Math.min(26, W / 44), play = small ? 64 : gap * 5.2, left = play + (small ? 16 : 34), top = gap * 2.6

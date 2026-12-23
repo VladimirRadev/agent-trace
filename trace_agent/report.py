@@ -1,19 +1,19 @@
 """One line per release, counted from the spans in Sentry: right answers, repeated calls, time, tokens.
 
-    SENTRY_TOKEN=... SENTRY_ORG=... python -m trace_agent.report 1.0.0 1.1.0
+    SENTRY_TOKEN=... SENTRY_ORG=... python -m trace_agent.report --seed 1 1.0.0 1.1.0
 """
 
 from __future__ import annotations
 
+import argparse
 import statistics
-import sys
 from collections import Counter
 
 from .concert import HOLDOUT, TASKS
 from .export import spans
 
-CORRECT, REPEATED, CALLS = ("tags[eval.correct,boolean]", "tags[agent.repeated_calls,number]",
-                            "tags[agent.tool_calls,number]")
+CORRECT, REPEATED, CALLS, SEED = ("tags[eval.correct,boolean]", "tags[agent.repeated_calls,number]",
+                                  "tags[agent.tool_calls,number]", "tags[run.seed,number]")
 
 
 def summary(agents: list[dict], chats: list[dict]) -> dict:
@@ -43,15 +43,20 @@ def release(version: str) -> tuple[list[dict], list[dict]]:
     base = f"release:concert-agent@{version} environment:eval"
     agents = spans(base + " span.op:gen_ai.invoke_agent",
                    ["trace", "span.status", "precise.start_ts", "precise.finish_ts", "task.id", "eval.problems",
-                    CORRECT, REPEATED, CALLS])
+                    CORRECT, REPEATED, CALLS, SEED])
     chats = spans(base + " span.op:gen_ai.chat",
                   ["trace", "span_id", "precise.start_ts", "gen_ai.usage.input_tokens", "gen_ai.usage.output_tokens"])
     return agents, chats
 
 
 def main() -> None:
-    for version in sys.argv[1:]:
+    p = argparse.ArgumentParser()
+    p.add_argument("--seed", type=int, help="only the runs with this seed; 1 is the first run of every task")
+    p.add_argument("versions", nargs="+")
+    a = p.parse_args()
+    for version in a.versions:
         agents, chats = release(version)
+        agents = [r for r in agents if a.seed in (None, r[SEED])]
         for name, tasks in (("24 tasks", set(TASKS)), ("in reach", set(TASKS) - OUT_OF_REACH),
                             ("holdout", set(HOLDOUT)), ("holdout in reach", set(HOLDOUT) - OUT_OF_REACH)):
             if chosen := [a for a in agents if a["task.id"] in tasks]:

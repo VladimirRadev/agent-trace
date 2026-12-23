@@ -25,9 +25,12 @@ export SENTRY_DSN=...
 uv run python -m trace_agent.evaluate --base-url http://127.0.0.1:8080/v1 --model my-model --version 1.3.0 --out runs/1.3.0.jsonl
 
 export SENTRY_TOKEN=... SENTRY_ORG=... SENTRY_HOST=https://sentry.io   # a token that may only read
-uv run python -m trace_agent.report 1.0.0 1.3.0                          # right answers, stuck runs, time, tokens per release
+uv run python -m trace_agent.report --seed 1 1.0.0 1.3.0                 # right answers, stuck runs, time, tokens per release
 uv run python -m trace_agent.export --out web/traces.js TRACE_ID ...     # the page then plays these runs
 ```
+
+The runs behind the post are in `results/`, one line per run with its whole message history. `python -m trace_agent.silent results/1.0.0.jsonl ...`
+counts what comes from these logs and not from Sentry: runs that never wrote a word between two calls, and stuck runs that repeat a whole group.
 
 `trace_agent/counts.py` lists for every run what it repeated and what it says it did, and `trace_agent/probe.py` goes back to the moment a run got
 stuck and asks the model again with other seeds.

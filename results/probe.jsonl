@@ -1,0 +1,1 @@
+{"task": "T04", "seed": 1, "trace_id": "98cddf23ff6b48c8813d28a7435763ba", "call": "search_works {\"composer\": \"Florence Price\"}", "same_seed": 3, "of_same": 3, "other_seeds": 9, "of_other": 20, "temperature_0": true, "with_note_same_seed": false, "with_note": 4}

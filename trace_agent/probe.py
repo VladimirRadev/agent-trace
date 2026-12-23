@@ -21,7 +21,7 @@ from .concert import Library
 from .evaluate import MODEL
 
 IN_A_ROW = 5
-SEEDS = range(1001, 1011)
+SEEDS = range(1001, 1021)
 
 
 def key(message: dict) -> str | None:
